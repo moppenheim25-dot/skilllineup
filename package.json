@@ -1,0 +1,52 @@
+{
+  "bin": {
+    "skilllineup": "src/server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "description": "MCP server that gives coding agents a short, tested pick of skills and libraries, installs the exact version tested, and checks what is on disk.",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "files": [
+    "src",
+    "!src/remote.mjs",
+    "data",
+    "skills",
+    "README.md"
+  ],
+  "keywords": [
+    "mcp",
+    "agent-skills",
+    "claude-code",
+    "design",
+    "skill-finder",
+    "security",
+    "engineering"
+  ],
+  "license": "MIT",
+  "name": "skilllineup",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "start:remote": "node src/remote.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "pack:check": "npm pack --dry-run",
+    "readme": "node scripts/build-readme.mjs"
+  },
+  "type": "module",
+  "version": "0.5.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moppenheim25-dot/skilllineup.git"
+  },
+  "homepage": "https://github.com/moppenheim25-dot/skilllineup#readme",
+  "bugs": {
+    "url": "https://github.com/moppenheim25-dot/skilllineup/issues"
+  },
+  "mcpName": "io.github.moppenheim25-dot/skilllineup"
+}

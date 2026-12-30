@@ -1,0 +1,131 @@
+# Skill Lineup
+
+Your coding agent asks for a skill, library or tool. It gets a short pick that
+was really installed and tested, at the exact version that was tested.
+
+```
+claude mcp add --scope user skill-lineup -- npx -y skilllineup
+```
+
+Then start a new session and ask for something: "find me a skill that
+stress-tests my UI", or "which data table should I use?"
+
+Free, MIT, no account. It runs on your computer. The server returns
+commands and warnings, and your agent runs them. It changes nothing itself, and
+the only files of yours it reads are skills, lock files and package versions,
+when it checks a project.
+
+## Check the skills you already have
+
+A skill is a set of instructions your agent follows with your permissions, so
+it matters whether somebody changed it.
+
+```
+npx -y skilllineup check            # this project
+npx -y skilllineup check --global   # your home folder
+```
+
+```
+   frontend-design: tested version. files match what we tested on 2026-12-27
+!! break-ui: changed since install. the files differ from what was installed. Read the changes before you use it.
+
+   1 we have never tested, so we can say nothing about them:
+   my-own-skill
+
+1 of 3 match a version we tested. This compares files; it is not a malware scan.
+```
+
+A line marked `!!` makes it exit with an error, so you can run it in CI. A skill
+you never pinned or locked that merely differs from ours is listed without `!!`,
+with a link to the original we tested, because it may be an ordinary update.
+
+## Install exactly what was tested
+
+Your agent does this for you with `install_plan`. By hand:
+
+```
+npx -y skilllineup pin 92
+npx -y skills@1.13.1 install --frozen-lockfile -a claude-code
+```
+
+`pin` writes the tested version into `skills-lock.json`, the lock file the
+`skills` installer already uses. The install stops if the files differ from it,
+even when the author has published something newer. Commit `skills-lock.json` and
+`skill-lineup.lock.json`, and your teammates get the same files.
+
+`pin` refuses to replace a skill you already have, and it stops if you edited a
+locked skill, because the installer would overwrite your edit. So run `pin`
+before each install. It also stops if the lock file lists a skill that is not
+installed and not in our library, since the installer would fetch that one too.
+
+On Windows, git can change line endings, and `check` will say so. A
+`.gitattributes` line, `.agents/** -text`, prevents it.
+
+## Undo
+
+```
+npx -y skilllineup undo           # shows what it would remove
+npx -y skilllineup undo --apply   # removes it
+```
+
+Undo deletes a skill only when its files are exactly the tested version (a
+Python cache made by running it goes too). If you
+edited it, or had it before, it stays. Packages are not touched: it prints the
+npm command for you.
+
+## What "tested" means
+
+The library has 125 entries and 119 passed. Each one says how it was tested:
+
+| Test | Entries | What it means |
+|---|---|---|
+| Shown in a browser | 58 | Installed, type-checked, built and rendered |
+| Given a real task | 13 | Installed, then used once for its job |
+| Installed and scanned | 48 | Skills: installed unattended, files checked for hidden text and known attack patterns. 39 were also read by an AI reviewer. **How well their advice works was not measured.** |
+
+Tests ran in December 2026 on macOS with Vite, React, TypeScript and Tailwind
+v4. 58 of the UI libraries were also built and
+rendered on Next.js; each entry says so.
+
+It does not catch everything. `check` compares files with a version we tested.
+It cannot tell you that a skill is harmless, and it knows nothing about skills
+outside its library. npm packages are compared by name and version number only.
+
+Entries that need an account, cost money or can change live systems are marked,
+and your agent is told to ask you first.
+
+## Other agents
+
+Any agent that supports local MCP servers can use it:
+
+```json
+{ "mcpServers": { "skill-lineup": { "command": "npx", "args": ["-y", "skilllineup"] } } }
+```
+
+Skills are installed to `.agents/skills`, which many agents read. The
+`-a claude-code` part also links them where Claude Code looks.
+
+Needs Node 22.20.0 or newer. To remove it: `claude mcp remove --scope user skill-lineup`.
+
+## The tools your agent gets
+
+| Tool | For |
+|---|---|
+| `search_library` | One skill, library or tool for one job |
+| `get_entry` | Everything known about one entry |
+| `find_design_bundle` | A matching set for a new site or app |
+| `get_vibe_pack` | Six sets that were tested together |
+| `install_plan` | The exact commands, warnings and what to ask you first |
+| `check_installed_skills` | Whether skills on disk match the tested versions |
+
+## Upgrading from 0.4.0
+
+Do not use `rollback --apply` in 0.4.0: it can delete a skill you already had if
+it shares a name with one in the lineup. 0.5.0 replaces that command. Delete any
+`skill-lineup.lock.json` written by 0.4.0 and pin again.
+
+## Something wrong?
+
+Report a bad pick, a failed install or a security problem at
+https://github.com/moppenheim25-dot/skilllineup/issues. For a security problem, use the
+"Report a vulnerability" button on the Security tab instead of a public issue.

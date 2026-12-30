@@ -1,0 +1,305 @@
+// pin / check / undo for one project folder.
+//
+// The lineup file is written by us but anyone can edit it, so it is only trusted
+// for entry numbers and for what existed before. Names, versions and
+// fingerprints always come from the library shipped in this package, and undo
+// deletes a skill folder only when its files are exactly the tested version.
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { LIBRARY } from "./finder.mjs";
+import { inspectSkill } from "./fingerprint.mjs";
+import { REVOCATIONS, VERSION, revocationFor } from "./pins.mjs";
+import { PACKAGE_MANAGERS } from "./stack.mjs";
+
+const LINEUP_FILE = "skill-lineup.lock.json";
+const SKILLS_LOCK = "skills-lock.json";
+const SKILL_FOLDERS = [".agents/skills", ".claude/skills"];
+const SKILLS_LOCK_VERSION = 2;
+const MAX_JSON_BYTES = 5_000_000;
+// Things an install may create, deepest first, so undo can leave no empty shells.
+const OUR_PATHS = [".agents/skills", ".agents", ".claude/skills", ".claude"];
+
+// --- Files. What they hold never reaches a message: the reader may be an agent.
+const statOf = (path) => lstatSync(path, { throwIfNoEntry: false });
+const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+function readJsonIf(path) {
+  const stat = statOf(path); const name = basename(path);
+  if (!stat) return null;
+  if (stat.isSymbolicLink()) throw new Error(`${name} is a link, so it was not read`);
+  if (!stat.isFile() || stat.size > MAX_JSON_BYTES) throw new Error(`${name} is not a normal file, so it was not read`);
+  let value;
+  try { value = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, "")); } catch { throw new Error(`${name} is not valid JSON`); }
+  if (!isPlainObject(value)) throw new Error(`${name} does not hold a JSON object`);
+  return value;
+}
+function requireFolder(project) {
+  if (!statSync(project, { throwIfNoEntry: false })?.isDirectory()) throw new Error("there is no such project folder");
+}
+function refuseLink(path) {
+  if (statOf(path)?.isSymbolicLink()) throw new Error(`refusing to write ${basename(path)}: it is a link`);
+}
+function writeJson(path, value) {
+  refuseLink(path);
+  const draft = `${path}.${process.pid}.tmp`;
+  writeFileSync(draft, JSON.stringify(value, null, 2) + "\n", { flag: "wx" });
+  renameSync(draft, path);
+}
+function readSkillsLock(project) {
+  const lock = readJsonIf(join(project, SKILLS_LOCK));
+  if (!lock) return null;
+  if (!isPlainObject(lock.skills ?? {})) throw new Error(`${SKILLS_LOCK} has no usable skills list`);
+  return { ...lock, skills: lock.skills ?? {} };
+}
+const lockedHash = (lock, name) => (lock && Object.hasOwn(lock.skills, name) ? lock.skills[name]?.computedHash : undefined);
+
+// --- What is installed ----------------------------------------------------------
+const PLAIN_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/;
+const shown = (name) => (PLAIN_NAME.test(name) ? name : "[unusual name]");
+const folderNames = (project, folder) => (existsSync(join(project, folder)) ? readdirSync(join(project, folder)) : []);
+const installedSkills = (project) => SKILL_FOLDERS.flatMap((folder) => folderNames(project, folder)
+  .map((name) => ({ name, path: `${folder}/${shown(name)}`, full: join(project, folder, name) }))
+  .filter(({ full }) => existsSync(join(full, "SKILL.md")) || isUnreadable(full)));
+function isUnreadable(folder) {
+  try { if (statSync(folder).isDirectory()) readdirSync(folder); return false; }
+  catch (error) { return ["EACCES", "EPERM"].includes(error.code); }
+}
+
+// Some entries use other packages on Next.js; go by what the project has.
+function packagesOf({ pin }, declared) {
+  const onlyNext = (pin.next_packages ?? []).filter((p) => !(pin.packages ?? []).some((q) => q.name === p.name));
+  return (onlyNext.some((p) => declared.includes(p.name)) ? pin.next_packages : pin.packages) ?? [];
+}
+
+function declaredPackages(project) {
+  const { dependencies, devDependencies } = readJsonIf(join(project, "package.json")) ?? {};
+  return [dependencies, devDependencies].filter(isPlainObject).flatMap(Object.keys).filter((name) => name.length <= MAX_PACKAGE_NAME && PACKAGE_NAME.test(name));
+}
+
+// Some entries cover a family of packages: @fontsource-variable/<family>.
+function packageNames(pinned, declared) {
+  const at = pinned.indexOf("<");
+  return at < 0 ? [pinned] : [...new Set(declared.filter((name) => name.startsWith(pinned.slice(0, at))))];
+}
+const MAX_PACKAGE_NAME = 60;
+const PACKAGE_NAME = /^(@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/;
+const EXACT_VERSION = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
+const isTested = (seen, pin) => seen.text === pin.computed_hash && !seen.odd.length;
+
+// --- pin ----------------------------------------------------------------------
+function entriesFor(ids, library, revocations) {
+  return [...new Set(ids)].map((id) => {
+    const entry = library.find((e) => e.id === id);
+    if (!entry) throw new Error(`unknown entry id: ${id}`);
+    const revoked = revocationFor(entry, revocations);
+    if (revoked) throw new Error(`${entry.name} is revoked: ${revoked.reason ?? "no reason recorded"}`);
+    if (entry.pin.kind === "blocked") throw new Error(`${entry.name} could not be tested, so there is no version to pin`);
+    return entry;
+  });
+}
+
+// macOS and Windows treat Demo and demo as one folder, so compare without case.
+function refuseTakeover(project, { pin }, lock) {
+  for (const folder of SKILL_FOLDERS)
+    for (const name of folderNames(project, folder).filter((n) => n.toLowerCase() === pin.skill.toLowerCase())) {
+      const full = join(project, folder, name);
+      if (name === pin.skill && existsSync(join(full, "SKILL.md")) && isTested(inspectSkill(full), pin)) continue;
+      throw new Error(`you already have something at ${folder}/${pin.skill}, and it is not the tested version. Move or rename it first; nothing was changed.`);
+    }
+  const locked = lockedHash(lock, pin.skill);
+  if (locked !== undefined && locked !== pin.computed_hash)
+    throw new Error(`${SKILLS_LOCK} already locks "${pin.skill}" to another version. Remove that entry first; nothing was changed.`);
+}
+
+// Where the skills CLI (1.13.1) puts a skill of this name. Null: a name it treats in a way we do not copy.
+const installFolder = (name) => name.toLowerCase().normalize("NFC").replace(/[^a-z0-9._]+/g, "-").replace(/^[.-]+|[.-]+$/g, "") || null;
+
+// The skills installer restores every skill in the lock file, not only the new
+// ones. So an edit to any of them would be lost without a word, and an entry
+// somebody planted in a shared repo would be fetched along with ours.
+function refuseSideEffects(project, lock, library, revocations) {
+  for (const key of Object.keys(lock.skills)) {
+    const locked = lockedHash(lock, key); const target = installFolder(key);
+    const there = SKILL_FOLDERS.flatMap((folder) => folderNames(project, folder).filter((n) => n.toLowerCase() === target)
+      .map((n) => ({ path: `${folder}/${shown(n)}`, full: join(project, folder, n) })));
+    for (const { path, full } of there) {
+      const seen = inspectSkill(full);
+      if (seen.text !== locked || seen.odd.length)
+        throw new Error(`${path} was changed after it was installed, and installing would overwrite those changes. Copy it under another name or remove its entry from ${SKILLS_LOCK} first; nothing was changed.`);
+    }
+    const tested = typeof locked === "string" && library.some((e) => e.pin.computed_hash === locked && !revocationFor(e, revocations));
+    if (!there.length && !tested)
+      throw new Error(`${SKILLS_LOCK} also lists "${shown(key)}", which is not installed here and is not a version we tested. The installer would fetch it too. If you trust it, install it first; if not, remove its entry. Nothing was changed.`);
+  }
+}
+
+export function pinSkills(project, ids, { library = LIBRARY, revocations = REVOCATIONS } = {}) {
+  requireFolder(project);
+  for (const file of [LINEUP_FILE, SKILLS_LOCK]) refuseLink(join(project, file));
+  const entries = entriesFor(ids, library, revocations);
+  const skills = entries.filter((e) => e.pin.kind === "skill");
+  const skillsLock = readSkillsLock(project) ?? { version: SKILLS_LOCK_VERSION, skills: {} };
+  if (skills.length && skillsLock.version !== SKILLS_LOCK_VERSION) throw new Error(`${SKILLS_LOCK} is not in the version ${SKILLS_LOCK_VERSION} format, the only one supported. Move that file aside, then pin again.`);
+  for (const entry of skills) refuseTakeover(project, entry, skillsLock);
+  if (skills.length) refuseSideEffects(project, skillsLock, library, revocations);
+
+  const previous = readLineup(project);
+  const pinnedBefore = new Set((previous?.ids ?? []).map((id) => library.find((e) => e.id === id)?.pin.skill).filter(Boolean));
+  const lockedBefore = skills.map((e) => e.pin.skill).filter((name) => !pinnedBefore.has(name) && Object.hasOwn(skillsLock.skills, name));
+  const lineup = {
+    lineup_version: 2, written_by: `skilllineup@${VERSION}`, ids: [...new Set([...(previous?.ids ?? []), ...entries.map((e) => e.id)])],
+    skills_before: [...new Set([...(previous?.skills_before ?? []), ...installedSkills(project).map((s) => s.name).filter((name) => !pinnedBefore.has(name))])],
+    locked_before: [...new Set([...(previous?.locked_before ?? []), ...lockedBefore])],
+    packages_before: previous?.packages_before ?? declaredPackages(project),
+    paths_before: previous?.paths_before ?? [...OUR_PATHS, SKILLS_LOCK].filter((path) => existsSync(join(project, path))),
+  };
+  const added = Object.fromEntries(skills.map(({ pin }) => [pin.skill, { source: pin.repo, sourceType: "github",
+    skillPath: pin.skill_path, commit: pin.commit, computedHash: pin.computed_hash }]));
+  writeJson(join(project, LINEUP_FILE), lineup);
+  if (skills.length) writeJson(join(project, SKILLS_LOCK), { ...skillsLock, skills: { ...skillsLock.skills, ...added } });
+  const also = Object.keys(skillsLock.skills).filter((name) => !Object.hasOwn(added, name)).map(shown);
+  return { pinned: entries.map((e) => e.name), skills: skills.length, also: skills.length ? also : [] };
+}
+
+const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === "string") : []);
+function readLineup(project) {
+  const lineup = readJsonIf(join(project, LINEUP_FILE));
+  if (!lineup) return null;
+  if (lineup.lineup_version !== 2) throw new Error(`${LINEUP_FILE} was written by an older version. Delete it and pin again.`);
+  return { ids: [...new Set((Array.isArray(lineup.ids) ? lineup.ids : []).filter(Number.isInteger))], skills_before: strings(lineup.skills_before), locked_before: strings(lineup.locked_before),
+    packages_before: strings(lineup.packages_before), paths_before: strings(lineup.paths_before) };
+}
+
+// Built from our own library, never from the disk.
+const originalOf = ({ pin }) => `https://github.com/${pin.repo}/tree/${pin.commit}/${dirname(pin.skill_path)}`;
+
+// --- check ----------------------------------------------------------------------
+export const UNKNOWN = "not in our library";
+const PROBLEMS = new Set(["revoked", "changed since install", "not the pinned version", "extra files", "unreadable", "wrong package", "not the tested version", "not installed", "unchecked Python cache"]);
+
+function skillStatus({ name, full }, { library, lock, pinned, revocations }) {
+  const seen = inspectSkill(full);
+  const match = seen.text && library.find((e) => e.pin.computed_hash === seen.text);
+  const known = match || library.find((e) => e.pin.skill === name);
+  const revoked = known && revocationFor(known, revocations);
+  if (revoked) return { status: "revoked", detail: revoked.reason ?? "no reason recorded" };
+  if (!seen.text) return { status: "unreadable", detail: seen.odd.join(", ") };
+  const pinnedHere = pinned.find((e) => e.pin.skill === name);
+  if (pinnedHere && pinnedHere !== match) return { status: "not the pinned version", detail: "you pinned the tested version, and these files are different. Read them before you use it.", original: originalOf(pinnedHere) };
+  const locked = lockedHash(lock, name);
+  if (!match && locked !== undefined && locked !== seen.text) return { status: "changed since install", detail: "the files differ from what was installed. Read the changes before you use it." };
+  if (match && seen.odd.length) return { status: "extra files", detail: `the tested version, plus something nobody checked: ${seen.odd.join(", ")}` };
+  if (match && seen.cache) return { status: "unchecked Python cache", detail: "the tested version, plus a __pycache__ folder. Python makes one when a script runs, but a planted one can run other code. Delete that folder (nothing is lost) and check again" };
+  if (match && match.pin.raw_hash && match.pin.raw_hash !== seen.raw) return { status: "different line endings", detail: "same text as the tested version, but the line endings changed. Git on Windows does this; it can also break scripts" };
+  if (match) return { status: "tested version", detail: `files match what we tested on ${match.verification?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "an unrecorded date"}` };
+  if (known) return { status: "different version", detail: "same name as one we tested, but different files. That can be an ordinary update, or somebody's edit: compare them with the original", original: originalOf(known) };
+  return { status: UNKNOWN, detail: "we have not tested this one" };
+}
+
+// Workspaces keep shared packages, and the lock file, in a folder above.
+const MAX_PARENTS = 6;
+function andParents(project) {
+  const folders = [realpathSync(project)];
+  while (folders.length <= MAX_PARENTS && dirname(folders.at(-1)) !== folders.at(-1)) folders.push(dirname(folders.at(-1)));
+  return folders;
+}
+function packageManager(project) {
+  for (const folder of andParents(project))
+    for (const [name, { locks }] of Object.entries(PACKAGE_MANAGERS)) if (locks.some((file) => existsSync(join(folder, file)))) return PACKAGE_MANAGERS[name];
+  return PACKAGE_MANAGERS.npm;
+}
+
+function packageStatus(project, name, version) {
+  const home = andParents(project).find((folder) => existsSync(join(folder, "node_modules", name, "package.json")));
+  const installed = home && readJsonIf(join(home, "node_modules", name, "package.json"));
+  if (!installed) return { status: "not installed", detail: `expected ${version ?? "any version"}` };
+  if (installed.name !== name) return { status: "wrong package", detail: "a different package is installed under this name" };
+  const found = EXACT_VERSION.test(installed.version) ? installed.version : "another version";
+  if (!version) return { status: "not pinned", detail: `${found} installed; no tested version recorded` };
+  return found === version ? { status: "tested version", detail: `${version} (version number only)` }
+    : { status: "not the tested version", detail: `${found} installed, ${version} tested` };
+}
+
+export function checkProject(project, { library = LIBRARY, revocations = REVOCATIONS } = {}) {
+  requireFolder(project);
+  const lineup = readLineup(project);
+  const pinned = (lineup?.ids ?? []).flatMap((id) => library.filter((e) => e.id === id));
+  const context = { library, revocations, pinned, lock: readSkillsLock(project) };
+  const seen = new Map(installedSkills(project).map((s) => [`${s.name}\0${realpathSync(s.full)}`, s]));
+  const skills = [...seen.values()].map((s) => ({ kind: "skill", name: shown(s.name), path: s.path, ...skillStatus(s, context) }));
+  const missing = pinned.filter((e) => e.pin.kind === "skill" && !skills.some((s) => s.name === e.pin.skill))
+    .map((e) => ({ kind: "skill", name: e.pin.skill, status: "not installed", detail: "pinned, but no files found" }));
+  const declared = declaredPackages(project);
+  const packages = pinned.flatMap((e) => {
+    const revoked = revocationFor(e, revocations);
+    return packagesOf(e, declared).flatMap((p) => packageNames(p.name, declared).map((name) => ({ kind: "package", name,
+      ...(revoked ? { status: "revoked", detail: revoked.reason ?? "no reason recorded" } : packageStatus(project, name, p.version)) })));
+  });
+  const results = [...skills, ...missing, ...packages];
+  return { ok: !results.some((r) => PROBLEMS.has(r.status)), results: results.map((r) => ({ ...r, problem: PROBLEMS.has(r.status) })) };
+}
+
+// --- undo -----------------------------------------------------------------------
+function skillPaths(project, { pin }, before) {
+  return SKILL_FOLDERS.flatMap((folder) => {
+    const path = `${folder}/${pin.skill}`; const full = join(project, path);
+    if (!statOf(full) || !folderNames(project, folder).includes(pin.skill)) return [];
+    const keep = (why) => [{ path, keep: why }];
+    const home = realpathSync(dirname(full)); const root = realpathSync(project);
+    if (home !== join(root, folder) && SKILL_FOLDERS.some((other) => home === join(root, other))) return []; // the same folder, already covered
+    if (home !== join(root, folder)) return keep("its folder is a link to somewhere else");
+    if (before.some((name) => name.toLowerCase() === pin.skill.toLowerCase())) return [{ path, keep: "you had it before pinning", yours: true }];
+    if (!existsSync(join(full, "SKILL.md"))) return keep("it has no SKILL.md");
+    const seen = inspectSkill(full);
+    if (!isTested(seen, pin) || (pin.raw_hash && seen.raw !== pin.raw_hash)) return keep("its files are not exactly the tested version, so they may be yours");
+    return [{ path, full }];
+  });
+}
+
+export function planUndo(project, { library = LIBRARY } = {}) {
+  requireFolder(project);
+  const lineup = readLineup(project);
+  if (!lineup) throw new Error(`no ${LINEUP_FILE} here, so there is nothing to undo`);
+  const skillsLock = readSkillsLock(project); // read now, so a broken file stops undo before anything is removed
+  const entries = lineup.ids.flatMap((id) => library.filter((e) => e.id === id));
+  const paths = entries.filter((e) => e.pin.kind === "skill").flatMap((e) => skillPaths(project, e, lineup.skills_before));
+  const declared = declaredPackages(project);
+  const packages = [...new Set(entries.flatMap((e) => packagesOf(e, declared).flatMap((p) => packageNames(p.name, declared))))].filter((n) => declared.includes(n));
+  const added = packages.filter((n) => !lineup.packages_before.includes(n));
+  // An edited skill keeps its record, so check still reports it.
+  const edited = new Set(paths.filter((p) => p.keep && !p.yours).map((p) => basename(p.path)));
+  const unlock = entries.filter((e) => e.pin.kind === "skill" && !edited.has(e.pin.skill) && !lineup.locked_before.includes(e.pin.skill) &&
+    lockedHash(skillsLock, e.pin.skill) === e.pin.computed_hash).map((e) => e.pin.skill);
+  return { unlock, still_pinned: entries.filter((e) => edited.has(e.pin.skill)).map((e) => e.id),
+    remove: paths.filter((p) => !p.keep), keep: paths.filter((p) => p.keep), lineup, skillsLock,
+    commands: added.length ? [`${packageManager(project).remove} ${added.join(" ")}`] : [],
+    had_before: packages.filter((n) => lineup.packages_before.includes(n)),
+    copied_in: entries.filter((e) => ["registry", "scaffold"].includes(e.pin.kind)).map((e) => e.name) };
+}
+
+export function applyUndo(project, options = {}) {
+  const plan = planUndo(project, options);
+  // Links first: once the real folder is gone they no longer resolve.
+  const isLink = ({ full }) => statOf(full).isSymbolicLink();
+  for (const { full } of [...plan.remove.filter(isLink), ...plan.remove.filter((p) => !isLink(p))]) rmSync(full, { recursive: true });
+  if (plan.unlock.length) forgetSkills(project, plan, new Set(plan.unlock));
+  if (plan.remove.length) removeEmptyFolders(project, plan);
+  if (plan.still_pinned.length) writeJson(join(project, LINEUP_FILE), { lineup_version: 2, written_by: `skilllineup@${VERSION}`, ...plan.lineup, ids: plan.still_pinned });
+  else rmSync(join(project, LINEUP_FILE));
+  return plan;
+}
+
+function forgetSkills(project, { skillsLock, lineup }, names) {
+  const skills = Object.fromEntries(Object.entries(skillsLock.skills).filter(([name]) => !names.has(name)));
+  const holdsNothingElse = !Object.keys(skills).length && Object.keys(skillsLock).every((key) => ["version", "skills"].includes(key));
+  if (holdsNothingElse && !lineup.paths_before.includes(SKILLS_LOCK)) rmSync(join(project, SKILLS_LOCK));
+  else writeJson(join(project, SKILLS_LOCK), { ...skillsLock, skills });
+}
+
+// Only folders we just took something out of, and only when nothing is left.
+function removeEmptyFolders(project, { remove, lineup }) {
+  const touched = new Set(remove.flatMap(({ path }) => [dirname(path), dirname(dirname(path))]));
+  for (const path of OUR_PATHS.filter((p) => touched.has(p) && !lineup.paths_before.includes(p))) {
+    const full = join(project, path);
+    if (statOf(full)?.isDirectory() && !readdirSync(full).length) rmdirSync(full);
+  }
+}

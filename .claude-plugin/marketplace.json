@@ -1,0 +1,12 @@
+{
+  "name": "skill-lineup-marketplace",
+  "description": "Marketplace for the Skill Lineup plugin",
+  "owner": { "name": "moppenheim25-dot" },
+  "plugins": [
+    {
+      "name": "skill-lineup",
+      "source": "./plugins/skill-lineup",
+      "description": "Short pick of tested skills, libraries and developer tools for coding agents"
+    }
+  ]
+}
