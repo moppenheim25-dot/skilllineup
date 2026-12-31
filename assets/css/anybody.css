@@ -1,0 +1,8 @@
+/* Anybody, SIL Open Font License (../fonts/OFL.txt). */
+@font-face {
+  font-family: "Anybody";
+  src: url("../fonts/anybody.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}

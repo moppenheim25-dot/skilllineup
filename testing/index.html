@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How we test | Skill Lineup</title>
+<meta name="description" content="What the tests cover, what they do not tell you, and what the check and changes commands can and cannot see.">
+<link rel="canonical" href="https://moppenheim25-dot.github.io/skilllineup/testing/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Skill Lineup">
+<meta property="og:title" content="How we test | Skill Lineup">
+<meta property="og:description" content="What the tests cover, what they do not tell you, and what the check and changes commands can and cannot see.">
+<meta property="og:url" content="https://moppenheim25-dot.github.io/skilllineup/testing/">
+<meta property="og:image" content="https://moppenheim25-dot.github.io/skilllineup/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Is this the real one? What changed since you got it? Skill Lineup.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How we test | Skill Lineup">
+<meta name="twitter:description" content="What the tests cover, what they do not tell you, and what the check and changes commands can and cannot see.">
+<meta name="twitter:image" content="https://moppenheim25-dot.github.io/skilllineup/assets/share.png">
+<meta name="twitter:image:alt" content="Is this the real one? What changed since you got it? Skill Lineup.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/anybody.css">
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<link rel="stylesheet" href="../assets/css/base.css">
+<link rel="stylesheet" href="../assets/css/chrome.css">
+<link rel="stylesheet" href="../assets/css/components.css">
+<link rel="stylesheet" href="../assets/css/list.css">
+<link rel="stylesheet" href="../assets/css/pages.css">
+<script src="../assets/js/theme.js"></script>
+<script type="module" src="../assets/js/main.js"></script>
+</head>
+<body data-root="../" data-page="testing">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+<div class="wrap masthead-in">
+<a class="brand" href="../index.html">Skill Lineup</a>
+<nav class="nav" aria-label="Main">
+<ul>
+<li><a href="../jobs/index.html">Jobs</a></li>
+<li><a href="../library/index.html">Library</a></li>
+<li><a href="../packs/index.html">Packs</a></li>
+<li><a href="../credits/index.html">Credits</a></li>
+<li><a href="../testing/index.html" aria-current="page">How we test</a></li>
+</ul>
+</nav>
+<a class="tally" href="../lineup/index.html">My lineup <span class="tally-num" data-lineup-count></span></a>
+<button type="button" class="theme-btn" data-theme-toggle hidden>Dark mode</button>
+</div>
+</header>
+<main id="main" class="wrap">
+<header class="page-head">
+
+<h1>How testing works, and what it does not tell you</h1>
+<p class="lede">119 of 125 entries passed. What &quot;passed&quot; means depends on the kind of test.</p>
+</header>
+<aside class="notice news">
+<h2>Check the source, not just the name</h2>
+<p>Note of December 30, 2026. <a href="https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh" rel="noopener noreferrer">Vercel&#39;s bulletin dated December 21, 2026</a> says malicious third-party skills appeared on the skills.sh Hot and Trending lists, using names matching popular legitimate skills. A name alone does not tell you which copy you have, so check the source.</p>
+<p><a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" rel="noopener noreferrer">JFrog&#39;s list of affected hosts and repositories</a>, which Vercel points to.</p>
+<p>Our check compares files with the version we tested. It is not a malware scan.</p>
+</aside>
+<section class="section"><h2>The kinds of test</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Entries by kind of test"><table>
+<thead><tr><th scope="col">Entries</th><th scope="col">Kind of test</th><th scope="col">What it tells you</th></tr></thead>
+<tbody>
+<tr><td>57</td><th scope="row">Built and shown in a browser</th><td>It installed, the test project turned into a working web page, and the page was looked at.</td></tr>
+<tr><td>13</td><th scope="row">Tried on one real task</th><td>It was installed and used once for its job. One task is a small sample.</td></tr>
+<tr><td>49</td><th scope="row">Installed only</th><td>It installed in a test project. For nearly all of them an outside scanner&#39;s rating was looked up too. How good its advice is was not measured. Some were also read once by an AI reviewer.</td></tr>
+<tr><td>6</td><th scope="row">Did not pass or not testable</th><td>Listed so you know it was tried. No install commands are given.</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="section"><h2>Versions</h2>
+<div class="prose"><p>Where possible the exact version that was tested is recorded. Exact: 110. Partly pinned: 12. Not pinned: 1. Nothing to pin: 2.</p>
+<p>Partly pinned means something can still change after the test, for example files copied from the author's site.</p></div>
+</section>
+<section class="section"><h2>What a test does not tell you</h2>
+<ul class="prose">
+<li>It does not mean a skill is harmless, or right for your project.</li>
+<li>For entries that were installed and scanned, it says nothing about how good the advice is.</li>
+<li>Tests used Vite, React, TypeScript and Tailwind v4 on macOS. Some user interface libraries were also built and shown on Next.js; their entry pages say so. Windows was not tested.</li>
+<li>An AI reviewer's verdict is one read of the files. Results were not measured.</li>
+<li>Scanner ratings come from outside tools and can be wrong in both directions.</li>
+</ul>
+</section>
+<section class="section" id="check"><h2>Is this the real one?</h2>
+<div class="cmd">
+<pre tabindex="0" role="region" aria-label="Check this project"><code id="cmd-check">npx -y skilllineup check</code></pre>
+<button type="button" class="copy" data-copy="cmd-check" aria-label="Copy: Check this project" hidden>Copy</button>
+</div>
+<div class="prose">
+<p><code>check</code> compares the skill files on your computer with the versions recorded in this library. It needs Node 22.20 or newer. Once downloaded, it works offline. It is not a malware scan. Code packages are compared by name and version number only.</p>
+</div>
+<p>Example, copied from the tool&#39;s README. These are not results from your project.</p>
+<div class="cmd"><pre tabindex="0" role="region" aria-label="Example output of check"><code>   frontend-design: tested version. files match what we tested on 2026-12-27
+!! break-ui: changed since install. the files differ from what was installed. Read the changes before you use it.</code></pre></div>
+<ul class="prose">
+<li><code>!!</code> marks a problem, such as files changed since install. The command then ends with an error, so an automated build can stop on it.</li>
+<li><code>??</code> needs a look: the name is one that was tested, the files are not. It may be an ordinary update.</li>
+<li>"Not in our library" is not a verdict. A skill you wrote yourself lands there, and a change to it is only noticed if it has an entry in <code>skills-lock.json</code> (the installer's record).</li>
+<li>If somebody also changes or removes the commit, source or path in the lock file, the skill is marked <code>??</code>, which does not fail.</li>
+<li>With <code>--global</code> (your home folder) it does not read the global lock file.</li>
+<li>With an older lock file (it says <code>"version": 1</code>), "differs from the lock file" can also come from an update or a partial commit, so compare before you conclude anything. That format can miss a file that was renamed or merged into another.</li>
+</ul>
+</section>
+<section class="section" id="changes"><h2>What changed since I got it?</h2>
+<div class="cmd">
+<pre tabindex="0" role="region" aria-label="See what changed"><code id="cmd-changes">npx -y skilllineup changes</code></pre>
+<button type="button" class="copy" data-copy="cmd-changes" aria-label="Copy: See what changed" hidden>Copy</button>
+</div>
+<div class="prose">
+<p><code>changes</code> asks whether each skill is what its author published, and what the author has changed since. It needs Node 22.20 or newer and it needs git. It contacts GitHub and no other service.</p>
+<p><code>changes</code> gives one of three answers for each skill: "as published", "not as published" or "cannot tell". "Cannot tell" includes a skill whose source uses links to share files, which are not followed.</p>
+<p>It works for any skill whose lock entry names a public GitHub repository, in this library or not. It downloads the repository's history of file names and fingerprints, not the files, compares yours with the last 300 versions of that skill on the main branch, and runs nothing from them. It does not use your own git settings and logins, so a private repository comes back as "cannot tell".</p>
+</div>
+<p>Example, copied from the tool&#39;s README. These are not results from your project.</p>
+<div class="cmd"><pre tabindex="0" role="region" aria-label="Example output of changes"><code>   release-notes: the same files acme/skills published on 2026-06-29.
+     Since then: 12 changes, the last on 2026-12-28. Different now: its instructions (SKILL.md); code: scripts/run.sh.
+     https://github.com/acme/skills/commits/HEAD/skills/release-notes</code></pre></div>
+<ul class="prose">
+<li>A match means the files are that repository&#39;s own, not that they are harmless. If the repository itself is a copy or malicious, they still match.</li>
+<li>It trusts the source named in <code>skills-lock.json</code>. For a name in this library, it also says when that source is not the author we tested.</li>
+<li>Windows or Unix line endings, and the <code>.DS_Store</code> files that Mac folders collect, are ignored.</li>
+<li>A skill with no lock entry has no source to compare with, unless we know its name.</li>
+<li>In a terminal it also shows the author's own change notes. A coding agent does not get those unless <code>--notes</code> is added, because they are free text from a stranger.</li>
+</ul>
+<p class="muted">This describes version 0.6.0 of the tool.</p>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap">
+<p class="foot-brand">Skill Lineup</p>
+<p>A library of skills and tools for your coding agent: which copy was tested, what was tried and what was not.</p>
+<ul>
+<li><a href="../testing/index.html">How we test, and what a test does not tell you</a></li>
+<li><a href="../credits/index.html">Credits: who made each entry</a></li>
+</ul>
+<p class="foot-privacy">No tracking and no accounts. Your lineup and colour choice stay in your browser. The company hosting these pages may keep its own visitor logs.</p>
+</div>
+</footer>
+<p class="sr-only" role="status" data-announce></p>
+</body>
+</html>

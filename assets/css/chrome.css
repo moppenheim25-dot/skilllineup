@@ -1,0 +1,41 @@
+/* Header: the top edge of the scoreboard. */
+.masthead { background: var(--board); color: var(--board-ink); border-bottom: 4px solid var(--lamp); }
+.masthead :focus-visible, .foot :focus-visible, .board :focus-visible { outline-color: var(--lamp); }
+.masthead-in { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; padding-block: 0.6rem; }
+.brand { order: 1; margin-right: auto; color: var(--board-ink); text-decoration: none; font: 900 1.45rem/1 var(--display); font-stretch: 112%; text-transform: uppercase; white-space: nowrap; padding-block: 0.6rem; }
+.theme-btn { order: 2; min-height: 2.5rem; padding: 0 0.75rem; border: 1px solid var(--board-line); border-radius: var(--radius); background: transparent; color: var(--board-ink); font: 600 0.85rem/1 var(--body); cursor: pointer; }
+.theme-btn:hover { border-color: var(--lamp); }
+.nav { order: 3; flex: 1 1 100%; }
+.nav ul { display: flex; flex-wrap: wrap; column-gap: 1.1rem; list-style: none; margin: 0; padding: 0; }
+.nav a, .tally { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; color: var(--board-muted); text-decoration: none; font-size: 0.95rem; font-weight: 600; border-bottom: 3px solid transparent; }
+.nav a:hover, .tally:hover { color: var(--board-ink); }
+.nav a[aria-current="page"], .tally[aria-current="page"] { color: var(--board-ink); border-bottom-color: var(--lamp); }
+.tally { order: 4; color: var(--board-ink); white-space: nowrap; }
+.tally-num { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; padding-inline: 0.35rem; background: var(--board-deep); border: 1px solid var(--board-line); border-radius: 3px; color: var(--lamp); font: 900 1.25rem/1 var(--display); font-stretch: 65%; font-variant-numeric: tabular-nums; }
+.tally-num:empty { display: none; }
+/* Narrow screens: brand, lineup and theme share the top row. The theme button
+   shows a half disc; its words stay readable to screen readers. */
+@media (max-width: 40rem) {
+  .masthead-in { column-gap: 0.75rem; }
+  .brand { font-size: 1.15rem; }
+  .tally { order: 2; font-size: 0.875rem; }
+  .theme-btn { order: 3; width: 2.75rem; height: 2.75rem; padding: 0; font-size: 0; }
+  .theme-btn::before { content: "\25D0"; content: "\25D0" / ""; font-size: 1.35rem; }
+  .nav { order: 4; }
+  .nav ul { justify-content: space-between; column-gap: 0.5rem; }
+  .nav a { font-size: 0.875rem; }
+}
+@media (min-width: 62rem) {
+  .masthead-in { flex-wrap: nowrap; }
+  .brand { margin-right: 1rem; }
+  .nav { order: 2; flex: 1 1 auto; }
+  .tally { order: 3; }
+  .theme-btn { order: 4; }
+}
+
+.foot { margin-top: clamp(3.5rem, 8vw, 6rem); padding-block: 2.5rem 3rem; background: var(--board); color: var(--board-ink); border-top: 4px solid var(--lamp); }
+.foot a { color: var(--lamp); }
+.foot p { max-width: 36rem; color: var(--board-muted); }
+.foot .foot-brand { color: var(--board-ink); font: 900 clamp(2.5rem, 9vw, 5rem)/0.9 var(--display); font-stretch: 130%; text-transform: uppercase; margin-bottom: 1rem; }
+.foot ul { list-style: none; margin: 1.5rem 0 0; padding: 0; }
+.foot li { padding-block: 0.3rem; }

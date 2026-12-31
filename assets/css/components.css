@@ -1,0 +1,73 @@
+/* Buttons */
+.btn, .add, .copy {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: 2.75rem; padding: 0 1.1rem;
+  border: 2px solid var(--rule); border-radius: var(--radius);
+  background: transparent; color: var(--ink);
+  font: 700 0.95rem/1.2 var(--body); text-align: center; text-decoration: none; cursor: pointer;
+  touch-action: manipulation; transition: background-color 0.12s, color 0.12s, transform 0.12s;
+}
+.btn:active, .add:active, .copy:active { transform: translateY(1px); }
+@media (hover: hover) {
+  .btn:hover, .add:hover { background: var(--ink); color: var(--bg); }
+}
+.btn-primary { background: var(--lamp); border-color: var(--lamp-ink); color: var(--lamp-ink); }
+@media (hover: hover) { .btn-primary:hover { background: var(--lamp-ink); color: var(--lamp); } }
+.add::before { content: "+"; font: 900 1.1rem/1 var(--body); }
+.add[aria-pressed="true"] { background: var(--lamp); border-color: var(--lamp-ink); color: var(--lamp-ink); }
+.add[aria-pressed="true"]::before { content: "\2713"; content: "\2713" / ""; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-block: 1.25rem; }
+
+/* Number plate: a tile hung on a manual scoreboard. */
+.plate {
+  display: inline-grid; place-items: center; align-self: start;
+  min-width: 3.25rem; height: 3.5rem; padding: 0.35rem 0.25rem 0;
+  border-radius: 3px; color: var(--lamp);
+  background:
+    radial-gradient(circle at 30% 0.4rem, var(--board-muted) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 70% 0.4rem, var(--board-muted) 0 1.5px, transparent 2px),
+    var(--board);
+  font: 900 1.9rem/1 var(--display); font-stretch: 55%; font-variant-numeric: tabular-nums;
+}
+
+/* Test stamps: the line style shows which kind of test. Not a seal. */
+.stamp {
+  display: inline-block; max-width: 100%; padding: 0.2rem 0.5rem;
+  border: 2px solid currentColor; border-radius: 3px; rotate: -1.2deg;
+  font: 800 0.95rem/1.15 var(--display); font-stretch: 78%; color: var(--ink);
+}
+.stamp-render { color: light-dark(#0f5a34, #9fe0b4); }
+.stamp-run { border-style: double; border-width: 4px; padding: 0.1rem 0.4rem; color: light-dark(#1d4a73, #a9cdf2); }
+.stamp-install { border-style: dashed; color: var(--caution); }
+.stamp-none { border-style: dotted; color: var(--muted); }
+
+.flag { color: var(--caution); font-weight: 700; }
+
+/* Commands scroll inside their own box. */
+.cmd { display: flex; flex-wrap: wrap; align-items: center; margin-block: 0.75rem 1.25rem; max-width: 100%; min-width: 0; background: var(--board-deep); color: var(--board-ink); border: 1px solid var(--board-line); border-radius: var(--radius); }
+.cmd pre { flex: 1 1 18rem; margin: 0; padding: 1rem; overflow-x: auto; min-width: 0; font-size: 0.85rem; line-height: 1.7; }
+.cmd pre:focus-visible { outline-color: var(--lamp); outline-offset: -5px; }
+.cmd code { font-size: 1em; }
+.cmd .copy { margin: 0.5rem 0.5rem 0.5rem auto; min-width: 6.5rem; background: var(--lamp); border-color: var(--lamp); color: var(--lamp-ink); }
+.cmd .copy:focus-visible { outline-color: var(--lamp); }
+
+/* Notices: a coloured edge like the margin line of a scorebook. */
+.notice { margin-block: 1.25rem; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--faint); border-left: 8px solid var(--rule); border-radius: var(--radius); }
+.notice > :last-child { margin-bottom: 0; }
+.notice h2, .notice h3 { font-size: 1.2rem; font-weight: 800; font-stretch: 80%; text-transform: none; margin-bottom: 0.5rem; }
+.notice ul + h3 { margin-top: 1rem; }
+.notice ul { margin: 0; padding-left: 1.1rem; }
+.notice li + li { margin-top: 0.35rem; }
+.notice-warn { border-left-color: var(--caution); }
+.notice-ask { border-left-color: var(--lamp); }
+.notice-stop { border-left-color: var(--stitch); }
+.notice-stop h2, .notice-stop h3 { color: var(--stitch); }
+
+/* Fields */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.75rem; align-items: end; padding: 1rem; margin-block: 1.5rem 1rem; background: var(--sunk); border: 2px solid var(--rule); border-radius: var(--radius); }
+.field { display: grid; gap: 0.25rem; min-width: 0; font-size: 0.85rem; font-weight: 700; }
+.field-search { grid-column: 1 / -1; }
+.filters input, .filters select { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.6rem; border: 1px solid var(--muted); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: 400 1rem var(--body); }
+.count { font: 800 1.35rem/1.2 var(--display); font-stretch: 75%; margin-bottom: 0.5rem; }
+.empty { padding: 2rem 1.25rem; border: 2px dashed var(--rule); border-radius: var(--radius); }
+.btn[aria-disabled="true"] { cursor: default; border-style: dashed; }

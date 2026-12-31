@@ -1,0 +1,32 @@
+/* Light: a paper lineup card. Dark: a night-game scoreboard.
+   light-dark() follows the system; html[data-theme] (set by theme.js) overrides it. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f1f3ea, #09110d);
+  --surface: light-dark(#fdfef9, #111c16);
+  --sunk: light-dark(#e8ecdf, #0d1712);
+  --ink: light-dark(#11241a, #edf3e6);
+  --muted: light-dark(#44564a, #a9b9ac);
+  --rule: light-dark(#11241a, #6f8676);
+  --faint: light-dark(#c9d0c0, #27372d);
+  --link: light-dark(#0f5a34, #e3f54f);
+  --stitch: light-dark(#a3231b, #ff9d8f);
+  --caution: light-dark(#7a4a00, #ffc36b);
+  --focus: light-dark(#0f5a34, #e3f54f);
+  /* Scoreboard paint stays dark green in both themes. */
+  --board: light-dark(#12291d, #142a1f);
+  --board-deep: #0a1a11;
+  --board-ink: #f2f7ea;
+  --board-muted: #b3c6b7;
+  --board-line: #3d5a48;
+  --lamp: #e3f54f;
+  --lamp-ink: #11241a;
+
+  --display: "Anybody", "Arial Narrow", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 4px;
+  --gap-section: clamp(2.75rem, 6vw, 5rem);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
