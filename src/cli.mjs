@@ -1,55 +1,107 @@
-// Commands for people and agents: npx skilllineup pin | check | undo
+// Commands for people and agents: npx skilllineup check | list | pin | undo
 import { homedir } from "node:os";
 import { resolve } from "node:path";
+import { LIBRARY } from "./finder.mjs";
 import { VERSION, RESTORE_SKILLS } from "./pins.mjs";
-import { UNKNOWN, applyUndo, checkProject, pinSkills, planUndo } from "./project.mjs";
+import { PARTLY_LOCKED, UNKNOWN, applyUndo, pinSkills, planUndo } from "./project.mjs";
+import { checkOne, checkRepository, skillsKeptIn } from "./where.mjs";
 
 const HELP = `skilllineup ${VERSION}
 
-  npx skilllineup check            compare every skill in this project with the versions we tested
+  npx skilllineup check            compare the skills in this project with the versions we tested
   npx skilllineup check --global   the same for the skills in your home folder
-  npx skilllineup pin 92 93        lock entries to their tested versions, by entry number
+  npx skilllineup list             every skill, library and tool we tested, with its number
+  npx skilllineup pin break-ui     lock an entry to its tested version, by name or number
   npx skilllineup undo             show what undo would remove; add --apply to remove it
 
-Options: --project <folder>, --json
+Options: --project <folder>; for check, --json
 With no command it runs as an MCP server for your coding agent:
   claude mcp add --scope user skill-lineup -- npx -y skilllineup`;
 
-function parse(args) {
-  const flags = new Set(args.filter((a) => ["--apply", "--json", "--global"].includes(a)));
+// What each command takes. Anything else stops it: a typo must not pass as "all fine".
+const TAKES = { check: ["--global", "--json", "--project"], list: [], pin: ["--global", "--project"], undo: ["--apply", "--global", "--project"] };
+
+function parse(command, args) {
   const at = args.indexOf("--project");
   const folder = at >= 0 ? args[at + 1] : null;
-  if (at >= 0 && (!folder || folder.startsWith("--"))) throw new Error("--project needs a folder");
-  const rest = args.filter((a, i) => !flags.has(a) && (at < 0 || (i !== at && i !== at + 1)));
-  const unknown = rest.find((a) => a.startsWith("--"));
-  if (unknown) throw new Error(`unknown option ${unknown}`);
-  return { flags, project: flags.has("--global") ? homedir() : resolve(folder ?? "."), values: rest.flatMap((a) => a.split(",")).filter(Boolean) };
+  if (at >= 0 && (!folder || folder.startsWith("-"))) throw new Error("--project needs a folder");
+  const rest = args.filter((_, i) => at < 0 || (i !== at && i !== at + 1));
+  const flags = new Set(rest.filter((a) => a.startsWith("-")));
+  const values = rest.filter((a) => !a.startsWith("-")).flatMap((a) => a.split(",")).filter(Boolean);
+  const wrong = [...(at >= 0 ? ["--project"] : []), ...flags].find((a) => !TAKES[command].includes(a)) ?? (command === "pin" ? undefined : values[0]);
+  if (wrong !== undefined) throw new Error(`${command} does not take "${wrong}". Try: npx skilllineup help`);
+  if (flags.has("--global") && folder) throw new Error("use --global or --project, not both");
+  return { flags, folder, project: flags.has("--global") ? homedir() : resolve(folder ?? "."), values };
 }
 
+const DIFFERENT = "different version";
 // project.mjs never returns raw text from disk; this is a second line of defence.
 const printable = (value) => String(value).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "?");
 const say = (text) => console.log(String(text).split("\n").map(printable).join("\n"));
 
-function check({ project, flags }) {
-  const report = checkProject(project);
-  if (flags.has("--json")) console.log(JSON.stringify(report, null, 2));
-  else if (!report.results.length) say("No skills or pinned packages found here.");
-  else {
-    const unknown = report.results.filter((r) => r.status === UNKNOWN).map((r) => r.name);
-    for (const r of report.results.filter((x) => x.status !== UNKNOWN)) say(`${r.problem ? "!!" : "  "} ${r.name}: ${r.status}. ${r.detail}${r.original ? `\n     tested original: ${r.original}` : ""}`);
-    if (unknown.length) say(`\n   ${unknown.length} we have never tested, so we can say nothing about them:`);
-    if (unknown.length) say(`   ${unknown.join(", ")}`);
-    const tested = report.results.filter((r) => r.status === "tested version").length;
-    say(`\n${tested} of ${report.results.length} match a version we tested. This compares files; it is not a malware scan.`);
-    if (!report.ok) say("Look at the lines marked !! before you use those.");
-  }
-  return report.ok ? 0 : 1;
+const needsLook = (r) => [DIFFERENT, PARTLY_LOCKED].includes(r.status);
+const markOf = (r) => (r.problem ? "!!" : needsLook(r) ? "??" : "  ");
+function sayUnknown(results, heading) {
+  if (results.length) say(`\n   ${heading}\n   ${results.map((r) => r.name).join(", ")}`);
+}
+function saySkipped({ not_checked, without_skill_file }) {
+  if (not_checked.length) say(`Not looked at: ${not_checked.join(", ")}. We only check .agents/skills and .claude/skills.`);
+  if (without_skill_file) say(`Skipped ${without_skill_file} folder${without_skill_file === 1 ? "" : "s"} without a SKILL.md.`);
+}
+function sayResults({ results, ok }) {
+  const unknown = results.filter((r) => r.status === UNKNOWN);
+  for (const r of results.filter((x) => x.status !== UNKNOWN)) say(`${markOf(r)} ${r.name}: ${r.status}. ${r.detail}${r.original ? `\n     tested original: ${r.original}` : ""}`);
+  sayUnknown(unknown.filter((r) => r.locked && !r.old_lock), "Not in our library. Same as when installed, going by skills-lock.json:");
+  sayUnknown(unknown.filter((r) => r.old_lock), "Not in our library. No difference found, but this older lock file format can miss a renamed or removed file:");
+  sayUnknown(unknown.filter((r) => !r.locked), "Not in our library, and no lock entry we can use. Changes to these would not be noticed:");
+  const count = (test) => results.filter(test).length;
+  const parts = [[count((r) => r.status === "tested version"), "tested version"], [count((r) => r.problem), "with a problem (!!)"],
+    [count(needsLook), count(needsLook) === 1 ? "needs a look (??)" : "need a look (??)"],
+    [unknown.length, "not in our library"]].filter(([n]) => n).map(([n, words]) => `${n} ${words}`);
+  say(`\nChecked ${results.length}${parts.length ? `: ${parts.join(", ")}` : ""}. This compares files; it is not a malware scan.`);
+  if (!ok) say("Look at the lines marked !! before you use those.");
 }
 
-function pin({ project, values }) {
-  const ids = values.map(Number);
-  if (!ids.length || ids.some((id) => !Number.isInteger(id))) throw new Error("pin needs entry numbers, for example: pin 92 93");
-  const { pinned, skills, also } = pinSkills(project, ids);
+function sayReport(report, alone) {
+  if (report.error) return say(`\n!! Could not check ${report.at}: ${report.error}`);
+  if (report.at !== ".") say(`\nIn ${report.at}, in the same repository (run commands about these there):`);
+  if (report.results.length) sayResults(report);
+  else if (alone) say(`No skills or pinned packages here. Looked in .agents/skills and .claude/skills.\nTry --global for the skills in your home folder, or --project <folder>.`);
+  else say("No skills in this folder itself.");
+  return saySkipped(report);
+}
+
+function check({ project, folder, flags }) {
+  const { reports, ok, results, folders } = folder || flags.has("--global") ? checkOne(project) : checkRepository(project);
+  if (flags.has("--json")) console.log(JSON.stringify({ ok, results, folders }, null, 2));
+  else for (const report of reports) sayReport(report, reports.length === 1);
+  if (reports.some((r) => r.error)) return 2;
+  return ok ? 0 : 1;
+}
+
+const nameOf = ({ name, pin: { skill } }) => skill ?? name;
+const typed = (name) => (/\s/.test(name) ? `"${name}"` : name);
+function list() {
+  for (const e of LIBRARY.filter((x) => x.install_verified)) say(`${String(e.id).padStart(4)}  ${typed(nameOf(e))}: ${e.job}`);
+  return 0;
+}
+
+function entryId(value) {
+  if (/^\d+$/.test(value)) return Number(value);
+  const found = LIBRARY.find((e) => [e.name, e.pin.skill].some((name) => name?.toLowerCase() === value.toLowerCase()));
+  if (!found) throw new Error(`nothing in the library is called "${value}". See the names with: npx skilllineup list`);
+  return found.id;
+}
+
+function refuseWrongFolder(project) {
+  const at = skillsKeptIn(project);
+  if (at) throw new Error(`this repository keeps its skills in ${at}. Add --project ${at} to pin there, or --project . to pin in this folder. Nothing was changed.`);
+}
+
+function pin({ project, folder, flags, values }) {
+  if (!values.length) throw new Error("pin needs a name or number, for example: pin break-ui. See them with: npx skilllineup list");
+  if (!folder && !flags.has("--global")) refuseWrongFolder(project);
+  const { pinned, skills, also } = pinSkills(project, values.map(entryId));
   say(`Pinned ${pinned.join(", ")}.`);
   if (also.length) say(`The installer will also restore what ${also.length === 1 ? "is" : "was"} already in skills-lock.json: ${also.join(", ")}. We did not choose ${also.length === 1 ? "that one" : "those"}; run check to see what we know about ${also.length === 1 ? "it" : "them"}.`);
   if (skills) say(`Nothing is installed yet. Next: ${RESTORE_SKILLS}`);
@@ -70,11 +122,11 @@ function undo({ project, flags }) {
   return 0;
 }
 
-const COMMANDS = { check, pin, undo };
+const COMMANDS = { check, list, pin, undo };
 export function runCli([name, ...args]) {
   if (["help", "--help", "-h"].includes(name)) { console.log(HELP); return 0; }
   if (["version", "--version", "-v"].includes(name)) { console.log(VERSION); return 0; }
   if (!Object.hasOwn(COMMANDS, name)) { console.error(`Unknown command: ${printable(name)}\n\n${HELP}`); return 2; }
-  try { return COMMANDS[name](parse(args)); }
+  try { return COMMANDS[name](parse(name, args)); }
   catch (error) { console.error(error.code ? `Could not read or write a file here (${error.code}).` : printable(error.message)); return 2; }
 }

@@ -39,7 +39,7 @@
     "readme": "node scripts/build-readme.mjs"
   },
   "type": "module",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/moppenheim25-dot/skilllineup.git"

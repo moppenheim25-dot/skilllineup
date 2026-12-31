@@ -8,6 +8,14 @@ file. Whoever edits the skill can edit the lock file too. Skill Lineup compares
 your files with its own record of the version we tested, which is not in your
 project.
 
+Check the skills in a project you already have (needs Node 22.20 or newer):
+
+```
+npx -y skilllineup check
+```
+
+Or let your coding agent use it:
+
 ```
 claude mcp add --scope user skill-lineup -- npx -y skilllineup
 ```
@@ -35,15 +43,31 @@ npx -y skilllineup check --global   # your home folder
    frontend-design: tested version. files match what we tested on 2026-12-27
 !! break-ui: changed since install. the files differ from what was installed. Read the changes before you use it.
 
-   1 we have never tested, so we can say nothing about them:
+   Not in our library, and no lock entry we can use. Changes to these would not be noticed:
    my-own-skill
 
-1 of 3 match a version we tested. This compares files; it is not a malware scan.
+Checked 3: 1 tested version, 1 with a problem (!!), 1 not in our library. This compares files; it is not a malware scan.
 ```
 
-A line marked `!!` makes it exit with an error, so you can run it in CI. A skill
-you never pinned or locked that merely differs from ours is listed without `!!`,
-with a link to the original we tested, because it may be an ordinary update.
+- `!!` is a problem. The command exits with an error, so you can run it in CI.
+- `??` needs a look: the name is one we tested, the files are not. It may be an
+  ordinary update, so it does not fail. The line links the original we tested.
+  Extra files that the lock file does not cover get this mark too.
+- **Not in our library** is not a verdict. A skill you wrote yourself always
+  lands here, and `check` can only notice a change to it if it has an entry in
+  `skills-lock.json`.
+- **"differs from the lock file"** appears with lock files in the older format
+  (`"version": 1`, written by skills 1.7 and earlier). Those can also be out of
+  step after an update or a partial commit, or because the old installer left
+  out a `metadata.json`, so compare before you conclude anything. Switching all
+  files between Windows and Unix line endings is ignored. The old format can
+  miss a file that was renamed or merged into another one. `check` reads both
+  formats, `pin` only the newer one. Skill Lineup 0.5.1 and earlier wrongly
+  reported most untouched skills under an old lock file as changed.
+
+In a sub-folder, `check` also looks in every folder above it in the same git
+repository, and says which is which. It looks in `.agents/skills` and
+`.claude/skills` only. `npx -y skilllineup list` shows everything we tested.
 
 ### How this differs from `npx skills check`
 
@@ -55,19 +79,19 @@ the same edited skills on 2026-12-30 (skills 1.13.1):
 | leaves the lock file alone | local changes, fails | `!!`, fails |
 | updates its fingerprint in the lock file, skill in `.agents/skills` | "up to date", passes | `!!`, fails |
 | the same, skill only in `.claude/skills` | "has an update", fails | `!!`, fails |
-| the same, but we never tested that skill | as in the two rows above | "never tested", passes |
+| the same, but we never tested that skill | as in the two rows above | "not in our library", passes |
 
 So ours adds something only for the 49 skills in its library, and only in a
 project: `--global` does not read the global lock file. If somebody also changes
 or removes the commit, source or path in the lock file, ours lists the skill as a
-different version, without `!!`.
+different version, `??`, which does not fail.
 
 ## Install exactly what was tested
 
 Your agent does this for you with `install_plan`. By hand:
 
 ```
-npx -y skilllineup pin 92
+npx -y skilllineup pin break-ui
 npx -y skills@1.13.1 install --frozen-lockfile -a claude-code
 ```
 

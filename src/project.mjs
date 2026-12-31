@@ -8,7 +8,8 @@ import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, renameS
 import { basename, dirname, join } from "node:path";
 import { LIBRARY } from "./finder.mjs";
 import { inspectSkill } from "./fingerprint.mjs";
-import { REVOCATIONS, VERSION, revocationFor } from "./pins.mjs";
+import { MATCH, compareWithLock, lockedFingerprint, uncoveredBy } from "./oldlock.mjs";
+import { RESTORE_SKILLS, REVOCATIONS, VERSION, revocationFor } from "./pins.mjs";
 import { PACKAGE_MANAGERS } from "./stack.mjs";
 
 const LINEUP_FILE = "skill-lineup.lock.json";
@@ -55,10 +56,15 @@ const lockedHash = (lock, name) => (lock && Object.hasOwn(lock.skills, name) ? l
 // --- What is installed ----------------------------------------------------------
 const PLAIN_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/;
 const shown = (name) => (PLAIN_NAME.test(name) ? name : "[unusual name]");
-const folderNames = (project, folder) => (existsSync(join(project, folder)) ? readdirSync(join(project, folder)) : []);
+// statSync, not existsSync: a folder we may not read must stop us, not look empty.
+const folderNames = (project, folder) => (statSync(join(project, folder), { throwIfNoEntry: false }) ? readdirSync(join(project, folder)) : []);
 const installedSkills = (project) => SKILL_FOLDERS.flatMap((folder) => folderNames(project, folder)
   .map((name) => ({ name, path: `${folder}/${shown(name)}`, full: join(project, folder, name) }))
   .filter(({ full }) => existsSync(join(full, "SKILL.md")) || isUnreadable(full)));
+// Other agents' own folders. We say that we skipped them instead of staying silent.
+const OTHER_FOLDERS = [".cursor/skills", ".codex/skills", ".gemini/skills", ".github/skills", ".windsurf/skills"];
+const foldersWithoutSkill = (project) => SKILL_FOLDERS.flatMap((folder) => folderNames(project, folder).map((name) => join(project, folder, name)))
+  .filter((full) => statOf(full)?.isDirectory() && !isUnreadable(full) && !existsSync(join(full, "SKILL.md"))).length;
 function isUnreadable(folder) {
   try { if (statSync(folder).isDirectory()) readdirSync(folder); return false; }
   catch (error) { return ["EACCES", "EPERM"].includes(error.code); }
@@ -174,14 +180,31 @@ const originalOf = ({ pin }) => `https://github.com/${pin.repo}/tree/${pin.commi
 
 // --- check ----------------------------------------------------------------------
 export const UNKNOWN = "not in our library";
-const PROBLEMS = new Set(["revoked", "changed since install", "not the pinned version", "extra files", "unreadable", "wrong package", "not the tested version", "not installed", "unchecked Python cache", "not what the lock file claims"]);
+export const PARTLY_LOCKED = "only partly covered by the lock file";
+const PROBLEMS = new Set(["revoked", "changed since install", "differs from the lock file", "not the pinned version", "extra files", "unreadable", "wrong package", "not the tested version", "not installed", "unchecked Python cache", "not what the lock file claims"]);
 
 // The skills CLI compares files with the lock file only, so editing both fools it.
 // The folder counts too: one commit can hold several variants of a skill.
 function claimsTestedCommit(lock, name, { pin }) {
   const same = (value, tested) => typeof value === "string" && value.toLowerCase() === tested.toLowerCase();
-  return Object.entries(lock?.skills ?? {}).some(([key, entry]) => installFolder(key) === installFolder(name)
-    && same(entry?.commit, pin.commit) && same(entry.source, pin.repo) && entry.skillPath === pin.skill_path);
+  return lockEntriesFor(lock, name).some((entry) => same(entry?.commit, pin.commit) && same(entry.source, pin.repo) && entry.skillPath === pin.skill_path);
+}
+// The lock may say "My Skill" for the folder my-skill. The exact name goes first.
+function lockEntriesFor(lock, name) {
+  const target = installFolder(name);
+  const keys = Object.keys(lock?.skills ?? {}).filter((key) => key === name || (target && installFolder(key) === target));
+  return keys.sort((a, b) => (b === name) - (a === name)).map((key) => lock.skills[key]);
+}
+
+function alsoThere(compared, seen) {
+  const extra = compared?.uncovered ?? uncoveredBy(seen);
+  return extra.length ? `. It also holds ${extra.join(", ")}, which nobody checked` : "";
+}
+
+// Older lock files also go out of step without an edit, so there we claim less.
+function differsFromLock({ version }) {
+  if (version !== 1) return { status: "changed since install", detail: "the files differ from what was installed. Read the changes before you use it." };
+  return { status: "differs from the lock file", detail: `${SKILLS_LOCK} is in the older format, which can also be out of step after an update or a partial commit, or because the installer left a file out. Compare the files with the original before you use it.` };
 }
 
 function skillStatus({ name, full }, { library, lock, pinned, revocations }) {
@@ -193,16 +216,24 @@ function skillStatus({ name, full }, { library, lock, pinned, revocations }) {
   if (!seen.text) return { status: "unreadable", detail: seen.odd.join(", ") };
   const pinnedHere = pinned.find((e) => e.pin.skill === name);
   if (pinnedHere && pinnedHere !== match) return { status: "not the pinned version", detail: "you pinned the tested version, and these files are different. Read them before you use it.", original: originalOf(pinnedHere) };
-  const locked = lockedHash(lock, name);
-  if (!match && locked !== undefined && locked !== seen.text) return { status: "changed since install", detail: "the files differ from what was installed. Read the changes before you use it." };
+  const locked = lockedFingerprint(lock, lockEntriesFor(lock, name)[0]);
+  const compared = !match && locked ? compareWithLock(full, seen, lock.version, locked) : null;
+  if (compared?.match === MATCH.TOO_BIG) return { status: "unreadable", detail: `too many or too large files to compare with ${SKILLS_LOCK}` };
+  if (compared?.match === MATCH.FORBIDDEN) return { status: "unreadable", detail: "you do not have permission to read all of it" };
+  if (compared?.match === MATCH.DIFFERENT) return { ...differsFromLock(lock), ...(known ? { original: originalOf(known) } : {}) };
   if (match && seen.odd.length) return { status: "extra files", detail: `the tested version, plus something nobody checked: ${seen.odd.join(", ")}` };
   if (match && seen.cache) return { status: "unchecked Python cache", detail: "the tested version, plus a __pycache__ folder. Python makes one when a script runs, but a planted one can run other code. Delete that folder (nothing is lost) and check again" };
   if (match && match.pin.raw_hash && match.pin.raw_hash !== seen.raw) return { status: "different line endings", detail: "same text as the tested version, but the line endings changed. Git on Windows does this; it can also break scripts" };
   if (match) return { status: "tested version", detail: `files match what we tested on ${match.verification?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "an unrecorded date"}` };
   if (known && claimsTestedCommit(lock, name, known)) return { status: "not what the lock file claims",
     detail: `${SKILLS_LOCK} says this is the commit we tested, but the files are not from that commit. Somebody changed them and the lock file. Do not use it until you have read the changes.`, original: originalOf(known) };
-  if (known) return { status: "different version", detail: "same name as one we tested, but different files. That can be an ordinary update, or somebody's edit: compare them with the original", original: originalOf(known) };
-  return { status: UNKNOWN, detail: "we have not tested this one" };
+  if (known) return { status: "different version", detail: "same name as one we tested, but different files. That can be an ordinary update, or somebody's edit: compare them with the original" + alsoThere(compared, seen), original: originalOf(known) };
+  if (compared?.uncovered.length) return { status: PARTLY_LOCKED,
+    ...(lock.version === 1 ? { old_lock: true } : {}),
+    detail: `we have not tested it. ${lock.version === 1 ? "No difference found in the rest, though its older format can miss a renamed or removed file" : "Its text is the same as when installed"}, but ${SKILLS_LOCK} does not cover ${compared.uncovered.join(", ")}` };
+  if (compared && lock.version === 1) return { status: UNKNOWN, locked: true, old_lock: true, detail: `no difference found, going by ${SKILLS_LOCK}, but its older format can miss a renamed or removed file; we have not tested it` };
+  if (compared) return { status: UNKNOWN, locked: true, detail: `same as when installed, going by ${SKILLS_LOCK}; we have not tested it` };
+  return { status: UNKNOWN, locked: false, detail: "we have not tested it, and there is no lock entry we can compare with, so a change would not be noticed" };
 }
 
 // Workspaces keep shared packages, and the lock file, in a folder above.
@@ -237,7 +268,7 @@ export function checkProject(project, { library = LIBRARY, revocations = REVOCAT
   const seen = new Map(installedSkills(project).map((s) => [`${s.name}\0${realpathSync(s.full)}`, s]));
   const skills = [...seen.values()].map((s) => ({ kind: "skill", name: shown(s.name), path: s.path, ...skillStatus(s, context) }));
   const missing = pinned.filter((e) => e.pin.kind === "skill" && !skills.some((s) => s.name === e.pin.skill))
-    .map((e) => ({ kind: "skill", name: e.pin.skill, status: "not installed", detail: "pinned, but no files found" }));
+    .map((e) => ({ kind: "skill", name: e.pin.skill, status: "not installed", detail: `pinned, not installed yet. Run: ${RESTORE_SKILLS}` }));
   const declared = declaredPackages(project);
   const packages = pinned.flatMap((e) => {
     const revoked = revocationFor(e, revocations);
@@ -245,7 +276,8 @@ export function checkProject(project, { library = LIBRARY, revocations = REVOCAT
       ...(revoked ? { status: "revoked", detail: revoked.reason ?? "no reason recorded" } : packageStatus(project, name, p.version)) })));
   });
   const results = [...skills, ...missing, ...packages];
-  return { ok: !results.some((r) => PROBLEMS.has(r.status)), results: results.map((r) => ({ ...r, problem: PROBLEMS.has(r.status) })) };
+  return { ok: !results.some((r) => PROBLEMS.has(r.status)), results: results.map((r) => ({ ...r, problem: PROBLEMS.has(r.status) })),
+    without_skill_file: foldersWithoutSkill(project), not_checked: OTHER_FOLDERS.filter((folder) => existsSync(join(project, folder))) };
 }
 
 // --- undo -----------------------------------------------------------------------

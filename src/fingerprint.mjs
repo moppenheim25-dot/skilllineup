@@ -12,7 +12,7 @@ import { join } from "node:path";
 const SKIPPED_FILES = new Set(["metadata.json"]);
 // macOS leaves these behind; anything else under that name is not ignored.
 const DS_STORE_START = Buffer.from("\0\0\0\x01Bud1", "latin1");
-const isFinderFile = (name, path) => name === ".DS_Store" && readFileSync(path).subarray(0, DS_STORE_START.length).equals(DS_STORE_START);
+export const isFinderFile = (name, path) => name === ".DS_Store" && readFileSync(path).subarray(0, DS_STORE_START.length).equals(DS_STORE_START);
 const PYTHON_CACHES = new Set(["__pycache__", "__pypackages__"]); // appear when a skill's scripts run
 const MAX_FILE_BYTES = 10_000_000;
 const MAX_FILES = 20_000;
