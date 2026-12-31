@@ -157,12 +157,14 @@ test("a temp folder on another filesystem does not matter: files are copied, not
 
 test("killed during the download: nothing in the project, and pin works again", async (t) => {
   const dir = old(t); const before = snapshot(dir);
-  const code = `import {pinSkills} from ${JSON.stringify(new URL("../src/project.mjs", import.meta.url).href)};
-    const lib=${JSON.stringify(library)}; process.stdout.write("x");
-    pinSkills(${JSON.stringify(dir)},[900],{library:lib,fetch:()=>{process.kill(process.pid,"SIGKILL")}});`;
+  const code = `import {writeSync} from "node:fs"; import {pinSkills} from ${JSON.stringify(new URL("../src/project.mjs", import.meta.url).href)};
+    const lib=${JSON.stringify(library)}; 
+    pinSkills(${JSON.stringify(dir)},[900],{library:lib,fetch:()=>{writeSync(1,"downloading");process.kill(process.pid,"SIGKILL")}});writeSync(1,"finished");`;
   const child = spawn(process.execPath, ["--input-type=module", "-e", code]);
-  await new Promise((done) => child.on("close", done));
-  assert.equal(child.signalCode, "SIGKILL");
+  let said = ""; child.stdout.on("data", (chunk) => { said += chunk; });
+  const exit = await new Promise((done) => child.on("close", done));
+  assert.equal(said, "downloading"); // it died there: Windows gives an exit code and no signal name
+  assert.notEqual(exit, 0);
   assert.deepEqual(snapshot(dir), before);
   pin(dir);
 });
