@@ -11,7 +11,7 @@ import { LIBRARY } from "./finder.mjs";
 import { inspectSkill } from "./fingerprint.mjs";
 import { GH_NOTE, fromGh } from "./ghskill.mjs";
 import { MATCH, compareWithLock, lockedFingerprint, uncoveredBy } from "./oldlock.mjs";
-import { RESTORE_SKILLS, REVOCATIONS, VERSION, pinCommand, revocationFor } from "./pins.mjs";
+import { isPythonTool, pipxInstall, RESTORE_SKILLS, REVOCATIONS, VERSION, pinCommand, revocationFor } from "./pins.mjs";
 import { sameAuthor, shownSource } from "./source.mjs";
 import { PACKAGE_MANAGERS } from "./stack.mjs";
 
@@ -104,6 +104,7 @@ function entriesFor(ids, library, revocations) {
     const revoked = revocationFor(entry, revocations);
     if (revoked) throw new Error(`${entry.name} is revoked: ${revoked.reason ?? "no reason recorded"}`);
     if (entry.pin.kind === "blocked") throw new Error(`${entry.name} could not be tested, so there is no version to pin`);
+    if (isPythonTool(entry)) throw new Error(`${entry.name} is a Python tool that installs for the whole computer, so there is nothing in a project to pin. To get the tested version, run: ${pipxInstall(entry)}`);
     return entry;
   });
 }

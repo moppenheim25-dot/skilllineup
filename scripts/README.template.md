@@ -180,7 +180,7 @@ The library has {TOTAL} entries and {VERIFIED} passed. Each one says how it was 
 
 | Test | Entries | What it means |
 |---|---|---|
-| Built and shown | {render} | Installed and built. UI libraries were also shown in a browser, some on Next.js only; for the two skills here, a page was built after installing |
+| Built and shown | {render} | Installed and built. UI and browser libraries were also shown in a browser, some on Next.js only; for the two skills here, a page was built after installing |
 | Given a real task | {run} | Installed, then used once for its job |
 | Installed and scanned | {install} | Skills and project templates, installed unattended. For {reviewed} of the skills, files were checked for hidden text and known attack patterns and read by an AI reviewer; the rest have scanner ratings only or no scan. **How well their advice works was not measured.** |
 
@@ -190,6 +190,8 @@ v4. {NEXT}
 It does not catch everything. `check` compares files with a version we tested.
 It cannot tell you that a skill is harmless, and it knows nothing about skills
 outside its library. npm packages are compared by name and version number only.
+Python tools install for your whole computer, so `pin`, `check` and `undo` do not
+cover them: you get the exact tested version to install, and nothing after that.
 
 Entries that we know need an account, cost money or can change live systems are
 marked, and so is anything an outside scanner rated high or critical. Your agent

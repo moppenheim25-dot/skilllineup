@@ -129,7 +129,7 @@ the same edited skills on 2026-12-30 (skills 1.13.1):
 The second and third rows need the lock file to name the commit we tested. If the
 author's repository had moved on when you installed, ours says `??` and passes.
 
-So our `check` adds something only for the 67 skills in its library, and only in a
+So our `check` adds something only for the 73 skills in its library, and only in a
 project: `--global` does not read the global lock file. If somebody also changes
 or removes the commit, source or path in the lock file, ours lists the skill as
 "different version" or "from another source", `??`, which does not fail.
@@ -176,21 +176,23 @@ npm command for you.
 
 ## What "tested" means
 
-The library has 143 entries and 137 passed. Each one says how it was tested:
+The library has 165 entries and 159 passed. Each one says how it was tested:
 
 | Test | Entries | What it means |
 |---|---|---|
-| Built and shown | 57 | Installed and built. UI libraries were also shown in a browser, some on Next.js only; for the two skills here, a page was built after installing |
-| Given a real task | 13 | Installed, then used once for its job |
-| Installed and scanned | 67 | Skills and project templates, installed unattended. For 57 of the skills, files were checked for hidden text and known attack patterns and read by an AI reviewer; the rest have scanner ratings only or no scan. **How well their advice works was not measured.** |
+| Built and shown | 68 | Installed and built. UI and browser libraries were also shown in a browser, some on Next.js only; for the two skills here, a page was built after installing |
+| Given a real task | 24 | Installed, then used once for its job |
+| Installed and scanned | 67 | Skills and project templates, installed unattended. For 63 of the skills, files were checked for hidden text and known attack patterns and read by an AI reviewer; the rest have scanner ratings only or no scan. **How well their advice works was not measured.** |
 
 Tests ran in December 2026 on macOS with Vite, React, TypeScript and Tailwind
-v4. 58 of the UI libraries were also built and
+v4. 67 of the libraries were also built and
 rendered on Next.js; each entry says so.
 
 It does not catch everything. `check` compares files with a version we tested.
 It cannot tell you that a skill is harmless, and it knows nothing about skills
 outside its library. npm packages are compared by name and version number only.
+Python tools install for your whole computer, so `pin`, `check` and `undo` do not
+cover them: you get the exact tested version to install, and nothing after that.
 
 Entries that we know need an account, cost money or can change live systems are
 marked, and so is anything an outside scanner rated high or critical. Your agent

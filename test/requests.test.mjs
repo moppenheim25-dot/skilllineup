@@ -30,6 +30,15 @@ const FIRST = {
   "show a success message": "Sonner", "sidebar": "shadcn/ui", "uuid generation": null, "push notifications": null, "git commit messages": null, "date formatting": null,
   "write my homepage text": "copywriting", "make my text easier to read": "better-typography", "sign in with google": ["auth0", "supabase"], "add a chatbot": "Kokonut UI",
   "tell me if a package is risky": "Trail of Bits supply-chain-risk-auditor", "my site takes forever to load": "vercel-react-best-practices", "track visitors": "analytics",
+  "moving gradient background": "ShaderGradient", "shader effects for my hero": ["Shaders", "Paper Shaders"], "show a 3d scan of a product on my site": "Spark",
+  "let users export a video in the browser": "Mediabunny", "turn html into a video": "HyperFrames CLI", "infographic from text": "AntV Infographic",
+  "explain how an engine works in 3d": "Inkworks", "let the ai generate ui from my components": "json-render", "voice input without a server": "Moonshine Voice (web)",
+  "build an app inside chatgpt or claude": "create-mcp-app (MCP Apps)", "let ai agents use my website": "use-webmcp-tool", "test my ai agent": "promptfoo-evals",
+  "run several coding agents at once": "worktrunk", "is my github action with ai open to prompt injection": "Trail of Bits agentic auditor",
+  "query a big csv in the browser": "DuckDB-Wasm", "linked charts over millions of rows": "Mosaic vgplot", "3d printable part": ["Manifold", "replicad"],
+  "export a step file": "replicad", "design a circuit board": "tscircuit", "teach me something new": "teach",
+  "check my postgres migration before deploy": ["safe-migrate", "squawk"], "see what my agent actually did": "Agent Trace (agent-strace)",
+  "did the agent really run the tests": "Agent Trace (agent-strace)", "test my prompts": "promptfoo-evals", "show how a gearbox works": "Inkworks", "an interactive screen inside claude": "create-mcp-app (MCP Apps)", "test my app": ["test-driven-development", "@playwright/test", "playwright-cli", "vitest"],
   "copy to clipboard": null, "qr code": null, "web scraping": null, "the of and zzzz": null, "don't use stripe, need payments": null,
 };
 for (const [query, want] of Object.entries(FIRST)) test(`"${query}" finds ${want ?? "nothing"}`, () => {
@@ -50,6 +59,15 @@ test("limits remove the job they rule out", () => {
   assert.doesNotMatch(picks("site", { constraints: "no tailwind" }).component_source.name, /shadcn|Magic|Cult/);
   assert.ok(picks("admin dashboard").charts); assert.ok(picks("sales page with charts").charts);
   for (const goal of ["recipe app for data entry", "data privacy policy page"]) assert.equal(picks(goal).charts, undefined, goal);
+});
+
+// Phrases about agents and explaining must not take over ordinary requests.
+const NOT_FIRST = {
+  "explain how auth works": "Inkworks", "show how our billing works": "Inkworks", "write tests for claude": "create-mcp-app (MCP Apps)",
+  "deploy to vercel for claude": "create-mcp-app (MCP Apps)", "memory for claude": "create-mcp-app (MCP Apps)", "add auth for claude desktop": "create-mcp-app (MCP Apps)",
+};
+for (const [query, wrong] of Object.entries(NOT_FIRST)) test(`"${query}" does not start with ${wrong}`, () => {
+  assert.notEqual(searchLibrary({ query }).results[0]?.name, wrong);
 });
 
 const COVERED = {

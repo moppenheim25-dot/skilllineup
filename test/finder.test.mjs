@@ -31,7 +31,7 @@ test("every skill pins a commit, a fingerprint and a path", () => {
 test("printed commands are commands, not prose", () => {
   for (const e of LIBRARY.filter((x) => x.install_verified)) {
     for (const command of pinnedCommands(e)) {
-    assert.match(command, /^(npm install|npx) /, e.name);
+    assert.match(command, /^(npm install|npx|pipx install) /, e.name);
     assert.doesNotMatch(command, /, |&&|\bthen\b|copy component/, e.name);
     if (pinStatus(e) === "exact" && e.pin.kind === "npm") for (const { name, version } of e.pin.packages) assert.ok(pinnedCommands(e).join(" ").includes(`${name}@${version}`), name);
     }
@@ -202,4 +202,9 @@ test("a plan asks the owner first about every high or critical scanner rating, a
   for (const e of risky) assert.match(installPlan([e.id]).ask_owner_first[0]?.why.join(" ") ?? "", /scanner rated it (high|critical)/, e.name);
   assert.match(installPlan([39]).ask_owner_first[0].why.join(" "), /paid or licensed use/);
   assert.deepEqual(installPlan([33]).ask_owner_first, []);
+});
+
+test("only a license that really limits use is said to limit it", () => {
+  const plain = /^(MIT|ISC|Apache-2\.0|BSD-3-Clause|MIT OR Apache-2\.0)( \([^)]*\))?$/;
+  for (const e of LIBRARY.filter((x) => plain.test(x.license))) assert.notEqual(e.trust_tier, "C", `${e.name}: ${e.license}`);
 });

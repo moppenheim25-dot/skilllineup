@@ -10,7 +10,7 @@ const values = {
   TOTAL: LIBRARY.length, VERIFIED: LIBRARY.filter((e) => e.install_verified).length,
   render: level("render"), run: level("run"), install: level("install"), reviewed: LIBRARY.filter((e) => e.review).length,
   NODE: engines.node.replace(">=", ""),
-  NEXT: next ? `${next} of the UI libraries were also built and\nrendered on Next.js; each entry says so.` : "Next.js was not tested.",
+  NEXT: next ? `${next} of the libraries were also built and\nrendered on Next.js; each entry says so.` : "Next.js was not tested.",
 };
 export const render = (template) => template.replace(/\{(\w+)\}/g, (whole, key) => values[key] ?? whole);
 

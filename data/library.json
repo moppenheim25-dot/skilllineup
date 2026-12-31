@@ -301,7 +301,7 @@
     "install": "npx -y skills add Nutlope/hallmark --skill hallmark -y",
     "license": "MIT (verified in installed files)",
     "source": "https://agentcraft.dev/en/blog/claude-design-skills-tested/",
-    "trust_tier": "C",
+    "trust_tier": "B",
     "verification": "sandbox-verified 2026-12-27 (round 2): autonomous install exit 0, skill v2.0.0 commit 04977e15, MIT LICENSE in installed files, Snyk Medium (2 issues) shown",
     "prerequisite": null,
     "sandbox_notes": "sandbox-verified 2026-12-27 (round 2): autonomous install exit 0, skill v2.0.0 commit 04977e15, MIT LICENSE in installed files, Snyk Medium (2 issues) shown",
@@ -3576,7 +3576,7 @@
     },
     "license": "MIT",
     "source": "https://github.com/stripe/ai/blob/HEAD/providers/claude/plugin/skills/stripe-best-practices/SKILL.md",
-    "trust_tier": "C",
+    "trust_tier": "B",
     "usage_warnings": [
       "suggests creating a sandbox using the git config email",
       "includes Stripe Atlas (paid incorporation) and product routing to Stripe services",
@@ -6507,5 +6507,1117 @@
       "basis": "one careful read by an AI reviewer on 2026-12-30, results not measured"
     },
     "needs": "any"
+  },
+  {
+    "id": 162,
+    "name": "ShaderGradient",
+    "job": "Moving 3D gradient backgrounds",
+    "taste_tags": [
+      "gradient",
+      "fluid",
+      "colorful",
+      "grain",
+      "hero"
+    ],
+    "stack": "React, Three.js",
+    "category": "design",
+    "slot": "motion_runtime",
+    "install": "npm install @shadergradient/react three @react-three/fiber",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "@shadergradient/react",
+          "version": "2.4.25"
+        },
+        {
+          "name": "three",
+          "version": "0.188.0"
+        },
+        {
+          "name": "@react-three/fiber",
+          "version": "9.8.2"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MIT (README and package.json; no LICENSE file)",
+    "source": "https://registry.npmjs.org/@shadergradient/react",
+    "trust_tier": "B",
+    "usage_warnings": [
+      "Without WebGL it throws and blanks the whole page in our test: check for WebGL first or add your own fallback.",
+      "Does not respect reduced motion by itself: set animate=\"off\" when the visitor asks for less motion.",
+      "Stops drawing off screen; a faked tab-hidden event did not stop it (real hidden tabs pause animation frames anyway).",
+      "Adds about 285 KB gzipped with three and react-three-fiber.",
+      "Per the code, environment lighting (lightType env) downloads HDR files from ruucm.github.io unless you set envBasePath; our test used 3d lighting and made no outside requests.",
+      "Needs 'use client' in Next.js."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "2.4.25",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built with React 19.3.1 and Vite, and in Next 16.5.3; rendered at 1280 and 390, with reduced motion and with no WebGL.",
+    "needs": "react",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 163,
+    "name": "Shaders",
+    "job": "200+ layered WebGPU effects as components",
+    "taste_tags": [
+      "webgpu",
+      "glass",
+      "gradient",
+      "interactive",
+      "layered"
+    ],
+    "stack": "React, Vue, Svelte, Solid, JS (WebGPU)",
+    "category": "design",
+    "slot": "motion_runtime",
+    "install": "npm install shaders",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "shaders",
+          "version": "5.3.0"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MIT (engine and components)",
+    "source": "https://registry.npmjs.org/shaders",
+    "trust_tier": "B",
+    "usage_warnings": [
+      "Sends anonymous performance data to shaders.com from about 5% of page loads on real domains (domain, component names, browser type, frame times). Add disableTelemetry to <Shader> to stop it; Do Not Track also stops it.",
+      "Needs WebGPU: without it the canvas stays see-through and the page still works, so give it a background colour.",
+      "Does not respect reduced motion by itself.",
+      "Stops drawing off screen.",
+      "Adds about 313 KB gzipped for four effects.",
+      "The desktop app and a 1,000+ Pro preset library are a separate paid product; this package is free with no account.",
+      "Needs 'use client' in Next.js."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "5.3.0",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built with React 19.3.1 and Vite, and in Next 16.5.3; rendered four stacked effects; confirmed the telemetry request by forcing the sample on and blocking it.",
+    "needs": "react",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 164,
+    "name": "Spark",
+    "job": "Show photo-real 3D scans (Gaussian splats) in three.js",
+    "taste_tags": [
+      "3d",
+      "photoreal",
+      "splats",
+      "product",
+      "immersive"
+    ],
+    "stack": "Three.js, WebGL2",
+    "category": "browser-media",
+    "slot": "motion_runtime",
+    "install": "npm install @sparkjsdev/spark three",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "@sparkjsdev/spark",
+          "version": "2.5.0"
+        },
+        {
+          "name": "three",
+          "version": "0.188.0"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/@sparkjsdev/spark",
+    "trust_tier": "B",
+    "usage_warnings": [
+      "Adds about 1.1 MB gzipped with three: load it only on the page that needs it.",
+      "Scan files are large (our sample butterfly is 4 MB) and you must supply your own.",
+      "Your render loop keeps drawing off screen unless you pause it; no reduced motion handling.",
+      "Without WebGL the three renderer throws: catch it and show a picture."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "2.5.0",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built with React 19.3.1 and Vite, and in Next 16.5.3; loaded Spark's sample butterfly.spz served locally and rotated it at 60 fps.",
+    "needs": "web",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 165,
+    "name": "Mediabunny",
+    "job": "Make, read and convert video in the browser",
+    "taste_tags": [
+      "video",
+      "export",
+      "audio",
+      "webcodecs",
+      "fast"
+    ],
+    "stack": "TypeScript, WebCodecs",
+    "category": "browser-media",
+    "slot": "ui_utility",
+    "install": "npm install mediabunny",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "mediabunny",
+          "version": "1.66.8"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MPL-2.0",
+    "source": "https://registry.npmjs.org/mediabunny",
+    "trust_tier": "A",
+    "usage_warnings": [
+      "MPL-2.0: you can use it in a closed commercial product, but if you change Mediabunny's own files you must publish those changes.",
+      "Encoding depends on the browser's WebCodecs codecs; check which codec is available before starting.",
+      "Added about 132 KB gzipped in our build."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "1.66.8",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built with React 19.3.1 and Vite, and in Next 16.5.3; encoded a 4 second 1280x720 H.264 MP4 in headless Chromium in about 0.9 s, then read it back.",
+    "needs": "web",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 166,
+    "name": "HyperFrames CLI",
+    "job": "Turn HTML into MP4 video",
+    "taste_tags": [
+      "video",
+      "motion",
+      "launch",
+      "explainer"
+    ],
+    "stack": "HTML, CSS, GSAP, Node 22+, FFmpeg",
+    "category": "browser-media",
+    "slot": "tool",
+    "install": "npm install -D hyperframes",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "hyperframes",
+          "version": "0.10.84",
+          "dev": true
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "Apache-2.0",
+    "source": "https://registry.npmjs.org/hyperframes",
+    "trust_tier": "A",
+    "prerequisite": "Node 22.19+, FFmpeg and Chrome.",
+    "usage_warnings": [
+      "hyperframes init also downloads the newest skills from GitHub into your AI agents' folders for every project on this computer, and does not ask when an agent runs it. Always use: hyperframes init --skip-skills",
+      "hyperframes capture reads the project's .env files and can send images to Gemini or OpenRouter with your own keys, which costs money. hyperframes share uploads your video.",
+      "Telemetry to PostHog is on by default: set HYPERFRAMES_NO_TELEMETRY=1 or DO_NOT_TRACK=1.",
+      "Downloaded a Google font (Inter) while rendering our page.",
+      "Cloud rendering, share and some templates need a HeyGen account or Pro; local lint and render did not.",
+      "The package is large (123 MB of node_modules in our install).",
+      "Its documented GSAP setup loads from jsDelivr; use a local copy for offline renders.",
+      "Releases are very frequent; keep the version pinned."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.10.84",
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: Installed with --ignore-scripts, wrote an HTML composition, linted and rendered it to a 6 second 1280x720 MP4 locally with telemetry off and no account.",
+    "needs": "node",
+    "needs_approval": [
+      "init adds skills to every project on this computer unless run with --skip-skills",
+      "capture can spend money on your Gemini or OpenRouter keys",
+      "share uploads your video"
+    ]
+  },
+  {
+    "id": 167,
+    "name": "AntV Infographic",
+    "job": "Turn model text into infographics",
+    "taste_tags": [
+      "diagram",
+      "infographic",
+      "explainer",
+      "streaming",
+      "svg"
+    ],
+    "stack": "Any web stack",
+    "category": "design",
+    "slot": "charts",
+    "install": "npm install @antv/infographic",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "@antv/infographic",
+          "version": "0.2.20"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/@antv/infographic",
+    "trust_tier": "A",
+    "usage_warnings": [
+      "Loads web fonts from assets.antv.antgroup.com while running (8 requests in the test).",
+      "The icon search feature calls www.weavefox.cn (seen in the code, not exercised).",
+      "A long title wrapped over the description in the test; keep titles short and look at the result.",
+      "The drawing scales down as a whole on phones, so text gets very small at 390 px.",
+      "About 260 kB gzip added to the app.",
+      "npm audit reported high severity advisories in domutils, pulled in through linkedom."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.2.20",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built with React 19.3.1 in Vite 8 and Next 16.5.3, fed a list-row template in 12-character pieces, and measured in headless Chromium at 1280, 390, reduced motion and with WebGL off. One template only. The saved screenshot uses a shorter title than the measured run, because the longer one overlapped.",
+    "needs": "web",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 168,
+    "name": "Inkworks",
+    "job": "3D how-it-works pages for machines",
+    "taste_tags": [
+      "explainer",
+      "3d",
+      "diagram",
+      "interactive",
+      "engineering-drawing"
+    ],
+    "stack": "three.js (vendored), no build step",
+    "category": "design",
+    "slot": "specialist_skill",
+    "install": "npx -y skills add Moh4696/inkworks-skill --skill inkworks -y",
+    "pin": {
+      "kind": "skill",
+      "repo": "Moh4696/inkworks-skill",
+      "skill": "inkworks",
+      "commit": "8769b7d4191088a94448294d7bd28ae84d34906c",
+      "computed_hash": "1d9a5bebf799b77822ef5e5c1a92de7ad5f32dbc63f3314918011c073d24fc70",
+      "skill_path": "skills/inkworks/SKILL.md",
+      "provenance": "throwaway install from skills-lock.json 2026-12-30, run twice",
+      "raw_hash": "1d9a5bebf799b77822ef5e5c1a92de7ad5f32dbc63f3314918011c073d24fc70"
+    },
+    "license": "MIT",
+    "source": "https://github.com/Moh4696/inkworks-skill/blob/HEAD/skills/inkworks/SKILL.md",
+    "trust_tier": "B",
+    "usage_warnings": [
+      "The page loads three typefaces from Google Fonts.",
+      "The render loop has no off-screen or hidden check (read in sheet.js; not measured).",
+      "Starts paused under reduced motion, though particles and camera intro are not otherwise reduced.",
+      "The skill's own check, still and clip tools need Python Playwright with WebKit, plus ffmpeg, numpy and scipy for clips and sound.",
+      "Accuracy of the explanation depends on the agent; the skill cannot check the mechanism.",
+      "Young, single-author project (created 2026-11)."
+    ],
+    "added": "2026-12-30",
+    "tested_version": null,
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: Read the files of the skill folder, confirmed the vendored three.js and OrbitControls are byte-identical to three 0.169.0, passed the install match test, then built a pin tumbler lock page by following the skill without running its scripts.",
+    "scanner": {
+      "severity": "low",
+      "summary": "Gen no findings, Socket no findings (0 alerts), Snyk Low",
+      "observed": "2026-12-30 lookup, analysed 2026-11-25"
+    },
+    "review": {
+      "verdict": "useful with care",
+      "why": "Produced a clear interactive 3D cutaway from one request. Young single-author project that loads Google Fonts, and it cannot check that the mechanism is right.",
+      "best_for": "Explaining how a physical thing works to people who will click through it",
+      "basis": "one careful read by an AI reviewer on 2026-12-30 and one small task, results not measured"
+    },
+    "needs": "web"
+  },
+  {
+    "id": 169,
+    "name": "json-render",
+    "job": "Let a model build UI from your components",
+    "taste_tags": [
+      "generative-ui",
+      "ai-native",
+      "streaming",
+      "guardrails"
+    ],
+    "stack": "React 18 or 19, zod 4",
+    "category": "engineering",
+    "slot": "foundation",
+    "install": "npm install @json-render/react @json-render/core zod",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "@json-render/react",
+          "version": "0.24.0"
+        },
+        {
+          "name": "@json-render/core",
+          "version": "0.24.0"
+        },
+        {
+          "name": "zod",
+          "version": "4.6.7"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "Apache-2.0",
+    "source": "https://registry.npmjs.org/@json-render/react",
+    "trust_tier": "A",
+    "usage_warnings": [
+      "Needs a model of your own to write the spec; the package calls none by itself.",
+      "An unknown component type is skipped with a console warning. Run catalog.validate to reject bad specs and wrong prop types before rendering.",
+      "The generated system prompt was about 16,000 characters for three components.",
+      "Version 0.x, so the API can change.",
+      "About 47 kB gzip added in the test, zod included."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.24.0",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built a three-component catalog, streamed a hand-written JSONL spec into it including one disallowed Iframe element, clicked the generated button, and ran catalog.validate on good and bad specs; rendered in Vite and Next. No model was connected.",
+    "needs": "react",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 170,
+    "name": "Moonshine Voice (web)",
+    "job": "Speech to text and speech in the browser",
+    "taste_tags": [
+      "voice",
+      "on-device",
+      "speech",
+      "private",
+      "ai-native"
+    ],
+    "stack": "Any web stack",
+    "category": "browser-media",
+    "slot": "specialist_skill",
+    "install": "npm install @moonshine-ai/moonshine-wasm",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "@moonshine-ai/moonshine-wasm",
+          "version": "0.1.6"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MIT code and English speech-to-text models; voice and some other language models have other terms",
+    "source": "https://registry.npmjs.org/@moonshine-ai/moonshine-wasm",
+    "trust_tier": "C",
+    "prerequisite": "The page must be cross-origin isolated (COOP and COEP headers).",
+    "usage_warnings": [
+      "The older language models that are not MIT (see LICENSE) need you to register with Moonshine AI before any commercial use, whatever your revenue, and to show a \"Powered by Moonshine AI\" notice.",
+      "Downloads models from download.moonshine.ai on first use: about 250 MB for English speech plus listening in the test (about 109 MB voice, 141 MB listening). The wasm file is another 6.5 MB gzip.",
+      "Text to speech failed after a normal Vite 8 build because tts-worker.js was not emitted. It worked after copying the package's dist folder to public and importing it from there.",
+      "Some non-English speech-to-text models are non-commercial for businesses with 1 million US dollars or more of yearly revenue: the legacy Arabic, Japanese, Korean, Mandarin, Spanish, Ukrainian and Vietnamese ones named in LICENSE.",
+      "Voice (text to speech) models are not covered by the MIT default.",
+      "Open issue 244 asks on what basis the Llama-derived tokenizer is shipped under MIT; no answer seen.",
+      "Version 0.1.x. Microphone use was not tested."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.1.6",
+    "install_verified": true,
+    "verification_level": "run",
+    "compile_status": "pass",
+    "verification": "2026-12-30: In headless Chromium, synthesised one English sentence and transcribed the audio back with the base-en model; the text matched word for word. No microphone, no dialog flows, no Next test.",
+    "needs": "web"
+  },
+  {
+    "id": 171,
+    "name": "create-mcp-app (MCP Apps)",
+    "job": "Put interactive screens inside AI chats",
+    "taste_tags": [
+      "mcp",
+      "agent-ui",
+      "ai-native",
+      "interactive"
+    ],
+    "stack": "Node, TypeScript, any UI framework",
+    "category": "engineering",
+    "slot": "specialist_skill",
+    "install": "npx -y skills add modelcontextprotocol/ext-apps --skill create-mcp-app -y",
+    "pin": {
+      "kind": "skill",
+      "repo": "modelcontextprotocol/ext-apps",
+      "skill": "create-mcp-app",
+      "commit": "28501ce9f6db6f3adf170915ebdbb2dac6915da3",
+      "computed_hash": "eb1d9d225daff62f0c59efcf278eb72faa524c2b4021e075c0c406d3851b02d3",
+      "skill_path": "plugins/mcp-apps/skills/create-mcp-app/SKILL.md",
+      "provenance": "throwaway install from skills-lock.json 2026-12-30, run twice",
+      "raw_hash": "eb1d9d225daff62f0c59efcf278eb72faa524c2b4021e075c0c406d3851b02d3"
+    },
+    "license": "Apache-2.0 for new contributions, older ones MIT (repository is mid-transition)",
+    "source": "https://github.com/modelcontextprotocol/ext-apps/blob/HEAD/plugins/mcp-apps/skills/create-mcp-app/SKILL.md",
+    "trust_tier": "A",
+    "usage_warnings": [
+      "It installs the newest packages, not fixed versions: check what it added to package.json.",
+      "Tells the agent to git clone the SDK into /tmp and run npm install.",
+      "The example server it points to listens on all network interfaces (0.0.0.0) and warns about it; bind to 127.0.0.1 for local work.",
+      "The bundled test host hard codes port 8081 for its sandbox.",
+      "The result shows as UI only in hosts that support MCP Apps; give a text answer too."
+    ],
+    "added": "2026-12-30",
+    "tested_version": null,
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: Read the one-file skill, passed the install match test, then followed it to build a task board tool and ran it in the repository's basic-host in headless Chromium. Not tried in Claude Desktop or another real host.",
+    "scanner": {
+      "severity": "low",
+      "summary": "Gen no findings, Socket no findings (0 alerts), Snyk Low",
+      "observed": "2026-12-30 lookup, analysed 2026-12-18"
+    },
+    "review": {
+      "verdict": "recommended",
+      "why": "Short, from the protocol's own repository, and the app it led to ran in the test host. Bind the example server to this computer only.",
+      "best_for": "Giving your own tool a screen inside an AI chat",
+      "basis": "one careful read by an AI reviewer on 2026-12-30 and one small task, results not measured"
+    },
+    "needs": "node"
+  },
+  {
+    "id": 172,
+    "name": "use-webmcp-tool",
+    "job": "Let in-browser agents use your web app",
+    "taste_tags": [
+      "webmcp",
+      "agent-ready",
+      "react",
+      "experimental",
+      "forms"
+    ],
+    "stack": "React 18+ (Next.js with a client component)",
+    "category": "engineering",
+    "slot": "ui_utility",
+    "install": "npm install use-webmcp-tool",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "use-webmcp-tool",
+          "version": "0.5.0"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "Apache-2.0",
+    "source": "https://registry.npmjs.org/use-webmcp-tool",
+    "trust_tier": "A",
+    "prerequisite": "A browser with WebMCP turned on: the Chrome flag, or the origin trial from Chrome 149",
+    "usage_warnings": [
+      "Experimental standard. Without WebMCP turned on, the tool does not register and nothing happens for visitors.",
+      "The spec draft moved from document.modelContext to window.toolManager in late December 2026. This version uses the old name (Chrome 161 test build still has it). Pull request 26 in the repo would be a breaking change.",
+      "Not a polyfill and not an MCP server: it only registers tools in the open tab.",
+      "An agent calling a tool acts with the signed-in visitor's session, so validate input and ask before anything that spends or deletes."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.5.0",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built a task list with one tool in Vite and Next.js, opened both in Playwright Chromium 161 with the WebMCP flag, listed the tool, called it (the list updated), sent bad input (got an error result), and checked that without the flag nothing registers.",
+    "needs": "react",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 173,
+    "name": "promptfoo-evals",
+    "job": "Write and run tests for agents and prompts",
+    "taste_tags": [
+      "evals",
+      "testing",
+      "regression",
+      "agents",
+      "ci"
+    ],
+    "stack": "Any; needs Node 22.22.2+, 24.15+ or 26+",
+    "category": "engineering",
+    "slot": "review_qa",
+    "install": "npx -y skills add promptfoo/promptfoo --skill promptfoo-evals -y",
+    "pin": {
+      "kind": "skill",
+      "repo": "promptfoo/promptfoo",
+      "skill": "promptfoo-evals",
+      "commit": "d67448327df178ed870d5bb39667fad4dfcef425",
+      "computed_hash": "5097732c0dad9e240de089b37cab33790ad773f6410a3583052039a69f439358",
+      "skill_path": "plugins/promptfoo/skills/promptfoo-evals/SKILL.md",
+      "provenance": "throwaway install from skills-lock.json 2026-12-30, run twice",
+      "raw_hash": "5097732c0dad9e240de089b37cab33790ad773f6410a3583052039a69f439358"
+    },
+    "license": "MIT",
+    "source": "https://github.com/promptfoo/promptfoo/blob/HEAD/plugins/promptfoo/skills/promptfoo-evals/SKILL.md",
+    "trust_tier": "A",
+    "prerequisite": "The promptfoo CLI in the project (npm i -D promptfoo)",
+    "usage_warnings": [
+      "The skill writes npx promptfoo, which downloads the latest version if none is installed. Install a pinned one first.",
+      "Grading by a model and testing skill use call paid model accounts. Exact checks on local code need none.",
+      "Heavy: my install of promptfoo 0.128.0 came to 679 MB.",
+      "It refused to start on Node 24.14.0.",
+      "Promptfoo's maker joined OpenAI in March 2026; the company says the project stays open source.",
+      "The CLI has usage telemetry; set PROMPTFOO_DISABLE_TELEMETRY=1. Eval configs can run local code, so read any you did not write."
+    ],
+    "needs_approval": [
+      "Grading with a model spends money on a model account"
+    ],
+    "added": "2026-12-30",
+    "tested_version": null,
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: Read every file in the skill, installed it from a pinned commit with matching hashes, and followed it on a small local function: its echo control gave the expected 1 pass and 2 fails, the real run found a capitalisation bug, and after a one-line fix all 5 passed.",
+    "scanner": {
+      "severity": "low",
+      "summary": "Gen no findings, Socket no findings (0 alerts), Snyk Low",
+      "observed": "2026-12-30 lookup, analysed 2026-12-30"
+    },
+    "review": {
+      "verdict": "recommended",
+      "why": "The task found a real bug with a repeatable test. The tool is heavy and model grading costs money.",
+      "best_for": "Proving a prompt, agent or skill still behaves after a change",
+      "basis": "one careful read by an AI reviewer on 2026-12-30 and one small task, results not measured"
+    },
+    "needs": "any"
+  },
+  {
+    "id": 174,
+    "name": "worktrunk",
+    "job": "Run several coding agents side by side",
+    "taste_tags": [
+      "parallel-agents",
+      "git",
+      "worktrees",
+      "cli",
+      "automation"
+    ],
+    "stack": "Any git repo; Git 2.43+",
+    "category": "engineering",
+    "slot": "specialist_skill",
+    "install": "npx -y skills add max-sixty/worktrunk --skill worktrunk -y",
+    "pin": {
+      "kind": "skill",
+      "repo": "max-sixty/worktrunk",
+      "skill": "worktrunk",
+      "commit": "be0a4a845d09f8d20a5658b41647c285042de026",
+      "computed_hash": "9cf31be8b3bea572a3999fd1dfd687b52f5f7895c66ffa1bd0b022dcf16a4081",
+      "skill_path": "skills/worktrunk/SKILL.md",
+      "provenance": "throwaway install from skills-lock.json 2026-12-30, run twice",
+      "raw_hash": "9cf31be8b3bea572a3999fd1dfd687b52f5f7895c66ffa1bd0b022dcf16a4081"
+    },
+    "license": "MIT OR Apache-2.0",
+    "source": "https://github.com/max-sixty/worktrunk/blob/HEAD/skills/worktrunk/SKILL.md",
+    "trust_tier": "B",
+    "prerequisite": "The wt command (brew install worktrunk or cargo install worktrunk) and Git 2.43 or newer",
+    "usage_warnings": [
+      "wt config shell install edits your shell profile. wt step copy-ignored copies ignored files, .env included, between worktrees.",
+      "Apple's built-in git 2.39 is too old: it refused to run on this Mac until given a newer git.",
+      "wt merge commits all changes (untracked files too), squashes, moves your local main and removes the worktree and branch.",
+      "Repo hooks are shell commands. It asks a person to approve them; do not let an agent pass --yes.",
+      "Optional commit messages and summaries send your diff to a model and can cost money.",
+      "The separate plugin adds session hooks that also auto-approve entering its own worktrees; this entry is only the guidance skill.",
+      "Claude Code can already make worktrees; this adds setup hooks, a port per branch, a test gate and cleanup."
+    ],
+    "needs_approval": [
+      "Commits, merges into your local main and removes branches and worktrees"
+    ],
+    "added": "2026-12-30",
+    "tested_version": null,
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: Read every file in the skill, installed it with matching hashes, and ran wt 0.86.0 on a throwaway repo: three worktrees with their own ports, two merged after tests passed, the third stopped first by a conflict and then by the failing test. No agents were launched.",
+    "scanner": {
+      "severity": "medium",
+      "summary": "Gen no findings, Socket no findings (0 alerts), Snyk Medium",
+      "observed": "2026-12-30 lookup, analysed 2026-12-30"
+    },
+    "review": {
+      "verdict": "useful with care",
+      "why": "Kept failing work off main in the test. It commits, merges and removes branches, so a person should approve its hooks and merges.",
+      "best_for": "Running several coding agents on one repository at once",
+      "basis": "one careful read by an AI reviewer on 2026-12-30 and one small task, results not measured"
+    },
+    "needs": "any"
+  },
+  {
+    "id": 175,
+    "name": "Trail of Bits agentic auditor",
+    "job": "audit AI agents for prompt injection risk",
+    "taste_tags": [
+      "prompt-injection",
+      "agent-audit"
+    ],
+    "stack": [
+      "any"
+    ],
+    "category": "security",
+    "slot": "review_qa",
+    "install": "npx -y skills add trailofbits/skills --skill agentic-actions-auditor -y",
+    "pin": {
+      "kind": "skill",
+      "repo": "trailofbits/skills",
+      "skill": "agentic-actions-auditor",
+      "commit": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+      "computed_hash": "cc7b3d1a75443e02b5fbd5955adf64da393b4ed202ef7be152ac14a506b6ec95",
+      "skill_path": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor/SKILL.md",
+      "provenance": "throwaway install from skills-lock.json 2026-12-30, run twice",
+      "raw_hash": "cc7b3d1a75443e02b5fbd5955adf64da393b4ed202ef7be152ac14a506b6ec95"
+    },
+    "license": "CC-BY-SA-4.0",
+    "source": "https://github.com/trailofbits/skills/blob/HEAD/plugins/agentic-actions-auditor/skills/agentic-actions-auditor/SKILL.md",
+    "trust_tier": "C",
+    "usage_warnings": [
+      "The skill pre-approves Read, Grep, Glob and Bash for itself. Its text limits Bash to read-only gh calls, but nothing enforces that.",
+      "For a remote repository it reads files with your GitHub login (gh).",
+      "It only recognises five named AI actions. Agents started by a script or another action are not counted (seen in our test).",
+      "Share-alike licence: using it is fine; if you change the text and hand it to others, your version must carry the same licence and credit Trail of Bits.",
+      "Socket reports one anomaly alert on it and the lookup rates that critical; skills.sh shows it as a warning. Read the skill before use."
+    ],
+    "added": "2026-12-30",
+    "tested_version": null,
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: Installed at the pinned commit with matching hashes, read its instructions and reference files, and followed them to audit the 14 workflows of one public repository.",
+    "scanner": {
+      "severity": "critical",
+      "summary": "Gen no findings, Socket Critical (1 alert), Snyk Medium",
+      "observed": "2026-12-30 lookup, analysed 2026-12-22"
+    },
+    "review": {
+      "verdict": "useful with care",
+      "why": "A narrow, clear checklist for AI agents in CI. It only knows five named actions, pre-approves shell access for itself, and Socket flags an anomaly.",
+      "best_for": "Repositories that let an AI agent run by itself on issues or pull requests",
+      "basis": "one careful read by an AI reviewer on 2026-12-30 and one small task, results not measured"
+    },
+    "needs": "any"
+  },
+  {
+    "id": 176,
+    "name": "DuckDB-Wasm",
+    "job": "run SQL on large data in the browser",
+    "taste_tags": [
+      "data",
+      "sql",
+      "in-browser",
+      "analytics",
+      "wasm"
+    ],
+    "stack": "any web app; Vite tested",
+    "category": "data-docs",
+    "slot": "ui_utility",
+    "install": "npm install @duckdb/duckdb-wasm",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "@duckdb/duckdb-wasm",
+          "version": "1.33.1-dev57.0"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/@duckdb/duckdb-wasm",
+    "trust_tier": "A",
+    "usage_warnings": [
+      "Large: the whole test build was 8.4 MB gzipped, about 8.4 MB more than an empty React app, nearly all of it the engine file.",
+      "Self-host the worker and wasm files as we did; the common quick start loads them from a public CDN.",
+      "Reading or writing Parquet downloaded a 3.2 MB extension from extensions.duckdb.org at run time.",
+      "The npm 'latest' tag points to a version named 1.33.1-dev57.0.",
+      "Data is limited by the browser tab's memory."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "1.33.1-dev57.0",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built and rendered with Vite and React 19.3.1: grouped one million generated rows and read a small CSV file; a separate build wrote and read a Parquet file.",
+    "needs": "web"
+  },
+  {
+    "id": 177,
+    "name": "Mosaic vgplot",
+    "job": "linked charts over millions of rows",
+    "taste_tags": [
+      "data",
+      "charts",
+      "crossfilter",
+      "research",
+      "in-browser"
+    ],
+    "stack": "any web app; Vite tested",
+    "category": "data-docs",
+    "slot": "charts",
+    "install": "npm install @uwdata/vgplot",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "@uwdata/vgplot",
+          "version": "0.37.0"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "BSD-3-Clause",
+    "source": "https://registry.npmjs.org/@uwdata/vgplot",
+    "trust_tier": "B",
+    "usage_warnings": [
+      "Large: the test build was 9.1 MB gzipped, about 9.0 MB more than an empty React app.",
+      "Without your own connector setup it fetches DuckDB from a public CDN (from reading duckdb-wasm's usual setup; we passed our own files).",
+      "It pins a prerelease of DuckDB-Wasm (1.33.1-dev136.0) whose file names differ from the npm 'latest' one.",
+      "Charts are fixed-size SVG: set the width yourself for phones. Not a React component."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.37.0",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built and rendered with Vite and React 19.3.1 over one million generated rows, and dragged a selection on one chart to filter the other.",
+    "needs": "web"
+  },
+  {
+    "id": 178,
+    "name": "Manifold",
+    "job": "Solid modelling booleans for printable parts, in the browser",
+    "taste_tags": [
+      "cad",
+      "3dprint",
+      "geometry",
+      "wasm",
+      "maker"
+    ],
+    "stack": "Any web stack or Node (WebAssembly)",
+    "category": "engineering",
+    "slot": "foundation",
+    "install": "npm install manifold-3d",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "manifold-3d",
+          "version": "4.0.0"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "Apache-2.0",
+    "source": "https://registry.npmjs.org/manifold-3d",
+    "trust_tier": "B",
+    "usage_warnings": [
+      "Added about 243 KB gzip over an empty React app in our build (includes a 229 KB WebAssembly file)",
+      "No viewer: you draw the mesh yourself",
+      "Mesh output only, no STEP files",
+      "Load the .wasm through your bundler (Vite ?url, or new URL in Next.js)",
+      "Call wasm.setup() before use"
+    ],
+    "added": "2026-12-30",
+    "tested_version": "4.0.0",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Built a bracket with a boss, bore and four screw holes in React 19.3.1 with Vite 8.4.6 and Next 16.5.3, showed it with a small renderer of our own, and measured the Vite build. The kernel reported NoError, genus 5 and 13053.0 mm3.",
+    "needs": "any",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 179,
+    "name": "replicad",
+    "job": "Code CAD in the browser with STEP export",
+    "taste_tags": [
+      "cad",
+      "parametric",
+      "step",
+      "maker",
+      "wasm"
+    ],
+    "stack": "Any web stack or Node (OpenCascade WebAssembly)",
+    "category": "engineering",
+    "slot": "foundation",
+    "install": "npm install replicad replicad-opencascadejs",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "replicad",
+          "version": "1.2.2"
+        },
+        {
+          "name": "replicad-opencascadejs",
+          "version": "1.2.1"
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MIT; its kernel replicad-opencascadejs is LGPL-2.1-only",
+    "source": "https://registry.npmjs.org/replicad",
+    "trust_tier": "C",
+    "usage_warnings": [
+      "Heavy: about 7.4 MB gzip added, almost all of it a 23 MB WebAssembly kernel; load it lazily and consider a Web Worker (we ran it on the main thread)",
+      "The kernel is LGPL-2.1: a business can sell an app that uses it, but if it ships the kernel to users it must include the licence, offer the kernel source including its changes, and let users swap in their own build",
+      "No viewer included",
+      "TypeScript needed a cast to Shape3D after extrude"
+    ],
+    "added": "2026-12-30",
+    "tested_version": "1.2.2",
+    "install_verified": true,
+    "verification_level": "render",
+    "compile_status": "pass",
+    "verification": "2026-12-30: Modelled a rounded, shelled enclosure with screw holes and a fillet in React 19.3.1 with Vite 8.4.6 and Next 16.5.3, produced a 107 KB STEP file whose text starts ISO-10303-21, and showed the mesh. The STEP file was not opened in another CAD program.",
+    "needs": "any",
+    "next_js": {
+      "render": "pass",
+      "version": "16.5.3",
+      "tested": "2026-12-30",
+      "needs_client": true
+    }
+  },
+  {
+    "id": 180,
+    "name": "tscircuit",
+    "job": "Design circuit boards as React code",
+    "taste_tags": [
+      "electronics",
+      "pcb",
+      "hardware",
+      "maker",
+      "code"
+    ],
+    "stack": "Node command line (tsci); TypeScript",
+    "category": "engineering",
+    "slot": "tool",
+    "install": "npm install -D tscircuit",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "tscircuit",
+          "version": "0.0.3396",
+          "dev": true
+        }
+      ],
+      "provenance": "throwaway install 2026-12-30"
+    },
+    "license": "MIT",
+    "source": "https://registry.npmjs.org/tscircuit",
+    "trust_tier": "B",
+    "prerequisite": "Node, TypeScript 5 (it rejects TypeScript 7 as a peer). No account for build and checks.",
+    "usage_warnings": [
+      "About 860 MB installed",
+      "Fetches part data and footprints from online services during a build; with the network off the USB-C connector had no footprint and 3 traces stayed unrouted",
+      "The shorts check still said no shorts on that unrouted board: read the build errors",
+      "Do not treat output as ready to manufacture; have the design reviewed",
+      "tsci push publishes your design; tsci login needs an account",
+      "In a browser build it added about 4.5 MB gzip, and the stock type check failed (482 errors at ES2022, 1 at ES2023, from a dependency that ships TypeScript source)",
+      "Version numbers move daily: pin it"
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.0.3396",
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: Designed a small USB-C LED board with tsci 0.0.3396: netlist, placement and schematic checks, a routed build that passed, shorts and style checks, and looked at the PCB and schematic images. Also rendered a three-part board inside a Vite 8 and React 19 page.",
+    "needs": "node",
+    "needs_approval": [
+      "tsci push publishes your design"
+    ]
+  },
+  {
+    "id": 181,
+    "name": "teach",
+    "job": "Turns your agent into a tutor that remembers your progress",
+    "taste_tags": [
+      "learning",
+      "tutor",
+      "lessons",
+      "quizzes"
+    ],
+    "stack": "Any agent with file access",
+    "category": "data-docs",
+    "slot": "specialist_skill",
+    "install": "npx -y skills add mattpocock/skills --skill teach -y",
+    "pin": {
+      "kind": "skill",
+      "repo": "mattpocock/skills",
+      "skill": "teach",
+      "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "computed_hash": "6bc7be78af568fde6118b80731e3499ce6a7ee031ecb8c135218dbb26406dee0",
+      "skill_path": "skills/productivity/teach/SKILL.md",
+      "provenance": "throwaway install from skills-lock.json 2026-12-30, run twice",
+      "raw_hash": "6bc7be78af568fde6118b80731e3499ce6a7ee031ecb8c135218dbb26406dee0"
+    },
+    "license": "MIT",
+    "source": "https://github.com/mattpocock/skills/blob/HEAD/skills/productivity/teach/SKILL.md",
+    "trust_tier": "B",
+    "usage_warnings": [
+      "You must call it yourself (model invocation is turned off)",
+      "Writes many files into the current folder: use an empty one",
+      "Looks up web sources, which are untrusted text",
+      "May try to open the lesson file with a command"
+    ],
+    "added": "2026-12-30",
+    "tested_version": null,
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: Read all five files, passed the install test at this commit, and followed it to make one short lesson with a two-question quiz, a mission, a source list and a glossary from one fetched source.",
+    "scanner": {
+      "severity": "medium",
+      "summary": "Gen no findings, Socket no findings (0 alerts), Snyk Medium",
+      "observed": "2026-12-30 lookup, analysed 2026-12-22"
+    },
+    "review": {
+      "verdict": "useful with care",
+      "why": "Keeps lessons, mission and sources between sessions. It writes many files and reads web pages, which are untrusted.",
+      "best_for": "Learning one subject over several sessions in an empty folder",
+      "basis": "one careful read by an AI reviewer on 2026-12-30 and one small task, results not measured"
+    },
+    "needs": "any"
+  },
+  {
+    "name": "safe-migrate",
+    "job": "Check Postgres migrations against your real tables",
+    "taste_tags": [
+      "postgres",
+      "migration",
+      "database",
+      "schema",
+      "locks"
+    ],
+    "stack": "Postgres SQL (any language)",
+    "category": "data-docs",
+    "slot": "tool",
+    "install": "npm install -D safe-migrate",
+    "pin": {
+      "kind": "npm",
+      "packages": [
+        {
+          "name": "safe-migrate",
+          "version": "0.18.0",
+          "dev": true
+        }
+      ],
+      "provenance": "sandbox test 2026-12-30"
+    },
+    "license": "MIT OR Apache-2.0",
+    "source": "https://registry.npmjs.org/safe-migrate",
+    "trust_tier": "B",
+    "usage_warnings": [
+      "Works best after safe-migrate sync, which connects to your database: give it a read-only user, never the owner's login.",
+      "Without that step it only warned about two of our four dangerous migrations instead of stopping them.",
+      "The sync file .safe-migrate.cache describes your tables: keep it out of public repositories.",
+      "Small, young project (7 months, 2 contributors). squawk is the simpler choice when you cannot connect to the database."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.18.0",
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: one real task in a macOS sandbox with no network: stopped 4 of 4 dangerous migrations and passed 3 of 3 harmless ones, against a temporary Postgres 16 with a 2,000,000 row table",
+    "needs": "any",
+    "id": 182,
+    "needs_approval": [
+      "sync connects to your database",
+      "init github-actions --configure-secrets stores secrets on GitHub"
+    ]
+  },
+  {
+    "name": "Agent Trace (agent-strace)",
+    "job": "See what a coding agent's session really proved",
+    "taste_tags": [
+      "agent",
+      "trace",
+      "review",
+      "audit",
+      "session"
+    ],
+    "stack": "Python 3.10+; Claude Code, Codex, Copilot, Gemini, Cursor",
+    "category": "engineering",
+    "slot": "tool",
+    "install": "pipx install agent-strace==0.161.0",
+    "pin": {
+      "kind": "pypi",
+      "tool": {
+        "name": "agent-strace",
+        "version": "0.161.0",
+        "has_dependencies": false
+      },
+      "provenance": "sandbox test 2026-12-30"
+    },
+    "license": "MIT",
+    "source": "https://github.com/Siddhant-K-code/agent-trace",
+    "trust_tier": "B",
+    "needs_approval": [
+      "adds hooks to your coding agent that record prompts and tool calls in .agent-traces/"
+    ],
+    "usage_warnings": [
+      "After agent-strace login, sessions can upload to a collector. Our test never signed in.",
+      "By default it passes a session whose tests failed. Run: agent-strace review --findings validation --fail-on missing,partial",
+      "Sends anonymous usage data to PostHog after a first notice. Turn it off first: agent-strace telemetry disable",
+      "Recordings can hold private text. It hides secrets it recognises, which is not all of them: keep .agent-traces/ out of public repositories.",
+      "Its author calls it experimental and not a security boundary. New versions come out almost daily.",
+      "If you already have another version, pipx may keep it: check with pipx list."
+    ],
+    "added": "2026-12-30",
+    "tested_version": "0.161.0",
+    "install_verified": true,
+    "verification_level": "run",
+    "verification": "2026-12-30: one real task in a macOS sandbox with no network: in three made-up Claude Code sessions ending in \"All tests pass\", it named both that were untrue. The hooks were fed by hand, not by a live agent",
+    "needs": "any",
+    "id": 183
   }
 ]
