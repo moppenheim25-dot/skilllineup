@@ -21,7 +21,7 @@ const SPECIAL_MODE_BITS = 0o7000;
 
 class TooBig extends Error {}
 
-const isOnlyCompiled = (folder) => readdirSync(folder, { withFileTypes: true }).every((item) => item.isFile() && item.name.endsWith(".pyc"));
+export const isOnlyCompiled = (folder) => readdirSync(folder, { withFileTypes: true }).every((item) => item.isFile() && item.name.endsWith(".pyc"));
 
 function list(folder, prefix, depth, found) {
   if (depth > MAX_DEPTH) throw new TooBig();

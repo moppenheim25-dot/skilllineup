@@ -186,3 +186,11 @@ test("Next.js projects get the Next.js setup and its traps", () => {
   assert.match(search("data table", { stack: "Next.js" })[0].on_next_js.join(" "), /16\.5\.3/);
   assert.equal(search("data table")[0].on_next_js, undefined);
 });
+
+test("an entry that did not pass its test gets no install commands, and says why", () => {
+  for (const id of [23, 30, 46, 49]) {
+    const plan = installPlan([id]);
+    assert.deepEqual(plan.steps, [], `entry ${id}`); assert.equal(plan.refused[0].id, id); assert.match(plan.refused[0].why, /^NOT verified: /);
+  }
+  assert.deepEqual(installPlan([23, 33]).refused.map((e) => e.id), [23]);
+});

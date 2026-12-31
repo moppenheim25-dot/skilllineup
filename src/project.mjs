@@ -10,6 +10,7 @@ import { LIBRARY } from "./finder.mjs";
 import { inspectSkill } from "./fingerprint.mjs";
 import { MATCH, compareWithLock, lockedFingerprint, uncoveredBy } from "./oldlock.mjs";
 import { RESTORE_SKILLS, REVOCATIONS, VERSION, revocationFor } from "./pins.mjs";
+import { sameAuthor, shownSource } from "./source.mjs";
 import { PACKAGE_MANAGERS } from "./stack.mjs";
 
 const LINEUP_FILE = "skill-lineup.lock.json";
@@ -33,7 +34,7 @@ function readJsonIf(path) {
   if (!isPlainObject(value)) throw new Error(`${name} does not hold a JSON object`);
   return value;
 }
-function requireFolder(project) {
+export function requireFolder(project) {
   if (!statSync(project, { throwIfNoEntry: false })?.isDirectory()) throw new Error("there is no such project folder");
 }
 function refuseLink(path) {
@@ -45,7 +46,7 @@ function writeJson(path, value) {
   writeFileSync(draft, JSON.stringify(value, null, 2) + "\n", { flag: "wx" });
   renameSync(draft, path);
 }
-function readSkillsLock(project) {
+export function readSkillsLock(project) {
   const lock = readJsonIf(join(project, SKILLS_LOCK));
   if (!lock) return null;
   if (!isPlainObject(lock.skills ?? {})) throw new Error(`${SKILLS_LOCK} has no usable skills list`);
@@ -55,10 +56,10 @@ const lockedHash = (lock, name) => (lock && Object.hasOwn(lock.skills, name) ? l
 
 // --- What is installed ----------------------------------------------------------
 const PLAIN_NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/;
-const shown = (name) => (PLAIN_NAME.test(name) ? name : "[unusual name]");
+export const shown = (name) => (PLAIN_NAME.test(name) ? name : "[unusual name]");
 // statSync, not existsSync: a folder we may not read must stop us, not look empty.
 const folderNames = (project, folder) => (statSync(join(project, folder), { throwIfNoEntry: false }) ? readdirSync(join(project, folder)) : []);
-const installedSkills = (project) => SKILL_FOLDERS.flatMap((folder) => folderNames(project, folder)
+export const installedSkills = (project) => SKILL_FOLDERS.flatMap((folder) => folderNames(project, folder)
   .map((name) => ({ name, path: `${folder}/${shown(name)}`, full: join(project, folder, name) }))
   .filter(({ full }) => existsSync(join(full, "SKILL.md")) || isUnreadable(full)));
 // Other agents' own folders. We say that we skipped them instead of staying silent.
@@ -117,7 +118,15 @@ function refuseTakeover(project, { pin }, lock) {
 }
 
 // Where the skills CLI (1.13.1) puts a skill of this name. Null: a name it treats in a way we do not copy.
-const installFolder = (name) => name.toLowerCase().normalize("NFC").replace(/[^a-z0-9._]+/g, "-").replace(/^[.-]+|[.-]+$/g, "") || null;
+// Trimmed by hand: /[.-]+$/ takes quadratic time on a long key, and the key comes from the lock file.
+const isEdge = (char) => char === "." || char === "-";
+function installFolder(name) {
+  const plain = name.toLowerCase().normalize("NFC").replace(/[^a-z0-9._]+/g, "-");
+  let start = 0; let end = plain.length;
+  while (start < end && isEdge(plain[start])) start++;
+  while (end > start && isEdge(plain[end - 1])) end--;
+  return plain.slice(start, end) || null;
+}
 
 // The skills installer restores every skill in the lock file, not only the new
 // ones. So an edit to any of them would be lost without a word, and an entry
@@ -144,7 +153,7 @@ export function pinSkills(project, ids, { library = LIBRARY, revocations = REVOC
   const entries = entriesFor(ids, library, revocations);
   const skills = entries.filter((e) => e.pin.kind === "skill");
   const skillsLock = readSkillsLock(project) ?? { version: SKILLS_LOCK_VERSION, skills: {} };
-  if (skills.length && skillsLock.version !== SKILLS_LOCK_VERSION) throw new Error(`${SKILLS_LOCK} is not in the version ${SKILLS_LOCK_VERSION} format, the only one supported. Move that file aside, then pin again.`);
+  if (skills.length && skillsLock.version !== SKILLS_LOCK_VERSION) throw new Error(`${SKILLS_LOCK} is not in the version ${SKILLS_LOCK_VERSION} format, the only one supported. Nothing was changed. Keep that file: it is the only record check has for your other skills.`);
   for (const entry of skills) refuseTakeover(project, entry, skillsLock);
   if (skills.length) refuseSideEffects(project, skillsLock, library, revocations);
 
@@ -180,6 +189,7 @@ const originalOf = ({ pin }) => `https://github.com/${pin.repo}/tree/${pin.commi
 
 // --- check ----------------------------------------------------------------------
 export const UNKNOWN = "not in our library";
+export const OTHER_SOURCE = "from another source";
 export const PARTLY_LOCKED = "only partly covered by the lock file";
 const PROBLEMS = new Set(["revoked", "changed since install", "differs from the lock file", "not the pinned version", "extra files", "unreadable", "wrong package", "not the tested version", "not installed", "unchecked Python cache", "not what the lock file claims"]);
 
@@ -187,10 +197,10 @@ const PROBLEMS = new Set(["revoked", "changed since install", "differs from the 
 // The folder counts too: one commit can hold several variants of a skill.
 function claimsTestedCommit(lock, name, { pin }) {
   const same = (value, tested) => typeof value === "string" && value.toLowerCase() === tested.toLowerCase();
-  return lockEntriesFor(lock, name).some((entry) => same(entry?.commit, pin.commit) && same(entry.source, pin.repo) && entry.skillPath === pin.skill_path);
+  return lockEntriesFor(lock, name).some((entry) => same(entry?.commit, pin.commit) && sameAuthor(entry.source, pin.repo) && entry.skillPath === pin.skill_path);
 }
 // The lock may say "My Skill" for the folder my-skill. The exact name goes first.
-function lockEntriesFor(lock, name) {
+export function lockEntriesFor(lock, name) {
   const target = installFolder(name);
   const keys = Object.keys(lock?.skills ?? {}).filter((key) => key === name || (target && installFolder(key) === target));
   return keys.sort((a, b) => (b === name) - (a === name)).map((key) => lock.skills[key]);
@@ -227,6 +237,9 @@ function skillStatus({ name, full }, { library, lock, pinned, revocations }) {
   if (match) return { status: "tested version", detail: `files match what we tested on ${match.verification?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "an unrecorded date"}` };
   if (known && claimsTestedCommit(lock, name, known)) return { status: "not what the lock file claims",
     detail: `${SKILLS_LOCK} says this is the commit we tested, but the files are not from that commit. Somebody changed them and the lock file. Do not use it until you have read the changes.`, original: originalOf(known) };
+  const from = lockEntriesFor(lock, name)[0]?.source;
+  if (known && from !== undefined && !sameAuthor(from, known.pin.repo)) return { status: OTHER_SOURCE,
+    detail: `same name as one we tested by ${known.pin.repo}, but ${SKILLS_LOCK} says this one came from ${shownSource(from)}. A bundle or an official copy can explain that. If you wanted the original, this may not be it` + alsoThere(compared, seen), original: originalOf(known) };
   if (known) return { status: "different version", detail: "same name as one we tested, but different files. That can be an ordinary update, or somebody's edit: compare them with the original" + alsoThere(compared, seen), original: originalOf(known) };
   if (compared?.uncovered.length) return { status: PARTLY_LOCKED,
     ...(lock.version === 1 ? { old_lock: true } : {}),

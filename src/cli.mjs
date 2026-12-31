@@ -3,23 +3,25 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { LIBRARY } from "./finder.mjs";
 import { VERSION, RESTORE_SKILLS } from "./pins.mjs";
-import { PARTLY_LOCKED, UNKNOWN, applyUndo, pinSkills, planUndo } from "./project.mjs";
+import { AS_PUBLISHED, CANNOT_TELL, findChanges } from "./changes.mjs";
+import { OTHER_SOURCE, PARTLY_LOCKED, UNKNOWN, applyUndo, pinSkills, planUndo } from "./project.mjs";
 import { checkOne, checkRepository, skillsKeptIn } from "./where.mjs";
 
 const HELP = `skilllineup ${VERSION}
 
   npx skilllineup check            compare the skills in this project with the versions we tested
   npx skilllineup check --global   the same for the skills in your home folder
+  npx skilllineup changes          is each skill what its author published, and what changed since? Reads GitHub
   npx skilllineup list             every skill, library and tool we tested, with its number
   npx skilllineup pin break-ui     lock an entry to its tested version, by name or number
   npx skilllineup undo             show what undo would remove; add --apply to remove it
 
-Options: --project <folder>; for check, --json
+Options: --project <folder>; for check and changes, --json; for changes, --notes
 With no command it runs as an MCP server for your coding agent:
   claude mcp add --scope user skill-lineup -- npx -y skilllineup`;
 
 // What each command takes. Anything else stops it: a typo must not pass as "all fine".
-const TAKES = { check: ["--global", "--json", "--project"], list: [], pin: ["--global", "--project"], undo: ["--apply", "--global", "--project"] };
+const TAKES = { check: ["--global", "--json", "--project"], changes: ["--json", "--notes", "--project"], list: [], pin: ["--global", "--project"], undo: ["--apply", "--global", "--project"] };
 
 function parse(command, args) {
   const at = args.indexOf("--project");
@@ -39,7 +41,7 @@ const DIFFERENT = "different version";
 const printable = (value) => String(value).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, "?");
 const say = (text) => console.log(String(text).split("\n").map(printable).join("\n"));
 
-const needsLook = (r) => [DIFFERENT, PARTLY_LOCKED].includes(r.status);
+const needsLook = (r) => [DIFFERENT, OTHER_SOURCE, PARTLY_LOCKED].includes(r.status);
 const markOf = (r) => (r.problem ? "!!" : needsLook(r) ? "??" : "  ");
 function sayUnknown(results, heading) {
   if (results.length) say(`\n   ${heading}\n   ${results.map((r) => r.name).join(", ")}`);
@@ -60,6 +62,7 @@ function sayResults({ results, ok }) {
     [unknown.length, "not in our library"]].filter(([n]) => n).map(([n, words]) => `${n} ${words}`);
   say(`\nChecked ${results.length}${parts.length ? `: ${parts.join(", ")}` : ""}. This compares files; it is not a malware scan.`);
   if (!ok) say("Look at the lines marked !! before you use those.");
+  if (results.some((r) => r.kind === "skill")) say("Is each one what its author published, and what changed since? npx skilllineup changes");
 }
 
 function sayReport(report, alone) {
@@ -77,6 +80,43 @@ function check({ project, folder, flags }) {
   else for (const report of reports) sayReport(report, reports.length === 1);
   if (reports.some((r) => r.error)) return 2;
   return ok ? 0 : 1;
+}
+
+const some = (names, count = names.length, max = 5) => names.slice(0, max).join(", ") + (count > max ? ` and ${count - max} more` : "");
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function sinceThen({ newer, latest, since }) {
+  if (!newer) return "The author has not changed it since.";
+  if (since.removed) return `Since then the author moved or removed it (${latest}).`;
+  const parts = [...(since.instructions ? ["its instructions (SKILL.md)"] : []), ...(since.code.length ? [`code: ${some(since.code, since.code_count)}`] : []), ...(since.other.length ? [`other files: ${some(since.other, since.other_count)}`] : [])];
+  return `Since then: ${plural(newer, "change")}, the last on ${latest}. ${parts.length ? `Different now: ${parts.join("; ")}.` : "The files ended up the same."}`;
+}
+function sayChanges(r) {
+  if (r.status === CANNOT_TELL) return say(`   ${r.name}: cannot tell. ${r.detail}.`);
+  const same = r.status === AS_PUBLISHED;
+  say(`${same && !r.original_author ? "  " : "??"} ${r.name}: ${same ? `the same files ${r.source} published on ${r.published}` : `not the same as any version we found in ${r.source}. ${r.same_files} of the ${plural(r.files_here, "file")} here ${r.same_files === 1 ? "is" : "are"} the same as in its version of ${r.published}. Different or missing: ${some(r.differs, r.differs_count)}`}.`);
+  if (r.original_author) say(`     The skill we tested under this name is by ${r.original_author}, not ${r.source}.`);
+  if (r.not_compared) say(`     Not compared: ${some(r.not_compared, r.not_compared_count)}. These are Python caches or links; either can hide other code.`);
+  if (r.not_installed) say(`     In the original but not here: ${some(r.not_installed, r.not_installed_count)}. Installers skip some files, so this can be normal.`);
+  if (r.whole_repository) say(`     This skill is a whole repository. ${plural(r.not_here_count, "file")} in that version ${r.not_here_count === 1 ? "is" : "are"} not here${r.not_here_count ? ` (${some(r.not_here, r.not_here_count)})` : ""}, and changes to any part of the project are counted.`);
+  say(`     ${sinceThen(r)}`);
+  for (const { date, text } of r.notes ?? []) say(`     ${date}, the author wrote: ${text}`);
+  if (r.newer) say(`     ${r.link}`);
+}
+// An agent reads what is not a terminal, and the author's words are not for it to follow.
+export const wantsNotes = (flags, isTerminal) => flags.has("--notes") || (isTerminal && !flags.has("--json"));
+async function changes({ project, folder, flags }) {
+  const at = folder ? null : skillsKeptIn(project);
+  if (at) throw new Error(`this repository keeps its skills in ${at}. Run it there, or add --project ${at}.`);
+  const { results } = await findChanges(project, { notes: wantsNotes(flags, Boolean(process.stdout.isTTY)) });
+  if (flags.has("--json")) { console.log(JSON.stringify({ results }, null, 2)); return 0; }
+  if (!results.length) { say("No skills here. Looked in .agents/skills and .claude/skills."); return 0; }
+  const isQuiet = (r) => r.status === AS_PUBLISHED && !r.newer && !r.original_author && !r.not_compared && !r.not_installed && !r.whole_repository;
+  const quiet = results.filter(isQuiet);
+  for (const r of results.filter((x) => !isQuiet(x))) sayChanges(r);
+  if (quiet.length) say(`   Exactly what the source published, and not changed there since:\n   ${quiet.map((r) => `${r.name} (${r.source})`).join(", ")}`);
+  const behind = results.filter((r) => r.newer).length; const told = results.filter((r) => r.status !== CANNOT_TELL).length;
+  say(`\nCompared ${told} of ${results.length} with what their sources published; ${behind} changed there since. A match means the files are that repository's own, not that they are harmless.`);
+  return 0;
 }
 
 const nameOf = ({ name, pin: { skill } }) => skill ?? name;
@@ -122,11 +162,11 @@ function undo({ project, flags }) {
   return 0;
 }
 
-const COMMANDS = { check, list, pin, undo };
-export function runCli([name, ...args]) {
+const COMMANDS = { check, changes, list, pin, undo };
+export async function runCli([name, ...args]) {
   if (["help", "--help", "-h"].includes(name)) { console.log(HELP); return 0; }
   if (["version", "--version", "-v"].includes(name)) { console.log(VERSION); return 0; }
   if (!Object.hasOwn(COMMANDS, name)) { console.error(`Unknown command: ${printable(name)}\n\n${HELP}`); return 2; }
-  try { return COMMANDS[name](parse(name, args)); }
+  try { return await COMMANDS[name](parse(name, args)); }
   catch (error) { console.error(error.code ? `Could not read or write a file here (${error.code}).` : printable(error.message)); return 2; }
 }

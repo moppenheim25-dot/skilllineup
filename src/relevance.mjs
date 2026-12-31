@@ -4,9 +4,10 @@ const FILLER = words1("a an the of and or for to in on with my me our your this 
   "make build write add get use using find help please some new page site website app application project create not can cannot dont do does " +
   "how have has what which when idea sure keep user users up into let like something good look really very more tell if");
 // Said about nearly everything, so they help order results but cannot earn a place alone.
-const WEAK = words1("improve review fix check better best practice skill tool library package component code web ui react data design image work audit doc view file level input message video app generation text");
+const WEAK = words1("node backend express server api improve review fix check better best practice skill tool library package component code web ui react data design image work audit doc view file level input message video app generation text");
 // How people say it, and how the library says it.
 const PHRASES = [
+  [/\bhelm charts?\b/gi, "helm"], [/\bgoogle\s+(login|log[\s-]?in|sign[\s-]?in|auth\w*|oauth)\b/gi, "login auth"],
   [/copy(ing)?\s+(\w+\s+)?to\s+(the\s+)?clipboard/gi, "clipboard"], [/\bqr[\s-]?codes?/gi, "qrcode"],
   [/\b(dark|light)[\s-]?(mode|theme)/gi, "color token"], [/\bimages?\s+(are|is)\s+(too\s+|so\s+)?(big|large|heavy)|\b(shrink|compress)\w*/gi, "compress"], [/\breact[\s-]native\b/gi, "expo"],
   [/\bcode review\b|\breview\s+(my\s+|this\s+|the\s+)?(code|pr|pull request|diff)\b/gi, "codereview"], [/\bpush notifications?/gi, "webpush"],
@@ -64,6 +65,7 @@ export function matcher(library) {
     // One word in passing is not a match: it takes a name or tag, or two words of the job.
     const labels = new Set(fields.filter(([, weight]) => weight >= LABEL_WEIGHT).flatMap(([set]) => [...set]));
     const strong = wants.filter((w) => !WEAK.has(w));
+    if (!strong.length && wants.every((w) => w === "better" || w === "fix" || w === "improve")) return 0;
     const inLabel = strong.some((w) => labels.has(w) || (RELATED[w] ?? []).some((other) => labels.has(stem(other))));
     if (strong.length && !inLabel && strong.filter((w) => score(w) > 0).length < 2) return 0;
     const covered = scores.filter((s) => s > 0).length / (wants.length || 1); // matching the whole request beats one strong word

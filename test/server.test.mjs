@@ -20,7 +20,7 @@ async function hosted(t) {
 test("the local server lists read-only tools and answers", async (t) => {
   const client = await newClient(t, new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL("../src/server.mjs", import.meta.url))] }));
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((x) => x.name), [...TOOL_NAMES, "check_installed_skills"]);
+  assert.deepEqual(tools.map((x) => x.name), [...TOOL_NAMES, "check_installed_skills", "see_skill_changes"]);
   assert.match(parse(await client.callTool({ name: "check_installed_skills", arguments: { project: "relative" } })).error, /full path/);
   assert.ok(Array.isArray(parse(await client.callTool({ name: "check_installed_skills", arguments: { project: process.cwd() } })).results));
   assert.match(parse(await client.callTool({ name: "check_installed_skills", arguments: { project: "/no/such/folder" } })).error, /no such project folder/);
@@ -35,7 +35,7 @@ test("the local server lists read-only tools and answers", async (t) => {
 test("the hosted server answers without a login", async (t) => {
   const port = await hosted(t);
   const client = await newClient(t, new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)));
-  assert.ok(!(await client.listTools()).tools.some((x) => x.name === "check_installed_skills"), "a hosted server must not read disks");
+  assert.ok(!(await client.listTools()).tools.some((x) => ["check_installed_skills", "see_skill_changes"].includes(x.name)), "a hosted server must not read disks");
   assert.ok(Object.keys(parse(await client.callTool({ name: "find_design_bundle", arguments: { goal: "film room" } })).picks).length >= 5);
   assert.equal((await fetch(`http://127.0.0.1:${port}/nope`)).status, 404);
   assert.equal((await fetch(`http://127.0.0.1:${port}/mcp`)).status, 405);

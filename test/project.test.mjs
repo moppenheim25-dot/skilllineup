@@ -426,5 +426,10 @@ test("a lock file that names the tested commit for other files is caught, even w
   lockWith(dir, { Demo: claim });
   assert.equal(statusOf(dir), "not what the lock file claims", "the installer treats Demo as demo");
   lockWith(dir, { demo: { ...claim, source: { toString: 1 } } });
-  assert.equal(statusOf(dir), "different version", "a hostile source does not crash the check");
+  assert.equal(statusOf(dir), "from another source", "a hostile source does not crash the check");
+});
+
+test("a very long name in the lock file does not stall check", (t) => {
+  const dir = project(t); install(dir, "x"); lockWith(dir, { [`a${"-.".repeat(100_000)}a`]: {} });
+  const started = Date.now(); checkProject(dir, { library }); assert.ok(Date.now() - started < 3000);
 });

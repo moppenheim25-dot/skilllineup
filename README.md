@@ -1,17 +1,20 @@
 # Skill Lineup
 
-An independent check for agent skills, and a short list of ones that were really
-installed and tested.
+Two questions about the agent skills in your project: **is this the real one, and
+what changed since I got it?** Plus a short list of skills and libraries that were
+really installed and tested.
 
 A lock file tells you a skill has not changed since somebody wrote the lock
 file. Whoever edits the skill can edit the lock file too. Skill Lineup compares
 your files with its own record of the version we tested, which is not in your
 project.
 
-Check the skills in a project you already have (needs Node 22.20 or newer):
+Try it in a project you already have (needs Node 22.20 or newer, and git for the
+second one):
 
 ```
-npx -y skilllineup check
+npx -y skilllineup check      # changed, or not the version we tested?
+npx -y skilllineup changes    # is it what the author published, and what is new?
 ```
 
 Or let your coding agent use it:
@@ -27,7 +30,8 @@ use?"
 Free, MIT, no account. It runs on your computer. The server returns
 commands and warnings, and your agent runs them. It changes nothing itself, and
 the only files of yours it reads are skills, lock files and package versions,
-when it checks a project.
+when it checks a project. `check` works offline. `changes` contacts GitHub and
+nothing else.
 
 ## Check the skills you already have
 
@@ -69,6 +73,41 @@ In a sub-folder, `check` also looks in every folder above it in the same git
 repository, and says which is which. It looks in `.agents/skills` and
 `.claude/skills` only. `npx -y skilllineup list` shows everything we tested.
 
+## Is it the real one, and what changed?
+
+```
+npx -y skilllineup changes
+```
+
+```
+   release-notes: the same files acme/skills published on 2026-06-29.
+     Since then: 12 changes, the last on 2026-12-28. Different now: its instructions (SKILL.md); code: scripts/run.sh.
+     https://github.com/acme/skills/commits/HEAD/skills/release-notes
+?? deploy-helper: not the same as any version we found in acme/skills. 3 of the 4 files here are the same as in its version of 2026-05-02. Different or missing: SKILL.md.
+     The author has not changed it since.
+```
+
+This works for any skill whose lock entry names a public GitHub repository, not
+only the ones in our library. It downloads the repository's history of file names and
+fingerprints, not the files, compares yours with the last 300 versions of that
+skill on the main branch, and runs nothing. It does not use your
+own git settings and logins, so private repositories come back as "cannot tell",
+and so can public ones behind a company proxy that needs those settings. In a terminal it
+also shows the author's own change notes. An agent does not get those unless you
+add `--notes`, because they are free text from a stranger.
+
+What it cannot tell you:
+
+- **A match is not a clean bill of health.** It means the files are that
+  repository's own. If the repository itself is a copy or malicious, they still match.
+- It trusts the source named in `skills-lock.json`. For a name in our library,
+  `check` and `changes` also say when that source is not the author we tested.
+- Some sources use links to share files between skills. Those are not followed, so
+  such a skill comes back as "cannot tell", with the files named.
+- Two differences are ignored: Windows or Unix line endings, and the `.DS_Store`
+  files that Mac folders collect.
+- A skill with no lock entry has no source to compare with, unless we know its name.
+
 ### How this differs from `npx skills check`
 
 The official installer has a check too, and you should use it. We ran both on
@@ -83,8 +122,8 @@ the same edited skills on 2026-12-30 (skills 1.13.1):
 
 So ours adds something only for the 49 skills in its library, and only in a
 project: `--global` does not read the global lock file. If somebody also changes
-or removes the commit, source or path in the lock file, ours lists the skill as a
-different version, `??`, which does not fail.
+or removes the commit, source or path in the lock file, ours lists the skill as
+"different version" or "from another source", `??`, which does not fail.
 
 ## Install exactly what was tested
 
@@ -164,6 +203,7 @@ Needs Node 22.20.0 or newer. To remove it: `claude mcp remove --scope user skill
 | `get_vibe_pack` | Six sets that were tested together |
 | `install_plan` | The exact commands, warnings and what to ask you first |
 | `check_installed_skills` | Whether skills on disk match the tested versions |
+| `see_skill_changes` | Whether they are what the author published, and what changed since |
 
 ## Upgrading from 0.4.0
 

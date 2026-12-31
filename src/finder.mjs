@@ -155,7 +155,8 @@ function stepNote(e, stack) {
 }
 
 function whyNot(e, stack) {
-  if (isRevoked(e) || e.pin.kind === "blocked") return warningsFor(e)[0];
+  if (isRevoked(e)) return warningsFor(e)[0];
+  if (!e.install_verified) return `NOT verified: ${e.verification}`;
   return fitsStack(e, stack) ? null : `needs ${e.stack}, so it does not fit ${stack}`;
 }
 

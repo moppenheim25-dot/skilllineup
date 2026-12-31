@@ -9,7 +9,7 @@ if (major < OLDEST_NODE[0] || (major === OLDEST_NODE[0] && minor < OLDEST_NODE[1
   process.exitCode = 2;
 } else if (args.length) {
   const { runCli } = await import("./cli.mjs");
-  process.exitCode = runCli(args);
+  process.exitCode = await runCli(args);
 } else {
   const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js");
   const { createServer } = await import("./create-server.mjs");

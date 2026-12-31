@@ -119,7 +119,10 @@
    "raw_hash": "885144af31d84c86a175239f5afed5a1873440fb5238efd2c8ea100b48f9d445"
   },
   "verification_level": "install",
-  "needs": "web"
+  "needs": "web",
+  "usage_warnings": [
+   "Registers a Stop hook: it runs a script shipped with the skill when the agent finishes, without being asked."
+  ]
  },
  {
   "id": 4,
@@ -253,8 +256,8 @@
    "product"
   ],
   "stack": "React, Tailwind, shadcn/ui",
-  "install": "npx -y skills add shadcn/ui -y",
-  "license": "MIT (shadcn/ui)",
+  "install": "npx -y skills add shadcn-ui/ui -y",
+  "license": "MIT (shadcn-ui/ui)",
   "source": "https://uibrik.com/blog/claude-code-frontend-design-skills",
   "trust_tier": "A",
   "verification": "sandbox-verified 2026-12-27: autonomous install exit 0 with -y flags, security assessment shown",
@@ -271,7 +274,7 @@
   "slot": "review_qa",
   "pin": {
    "kind": "skill",
-   "repo": "shadcn/ui",
+   "repo": "shadcn-ui/ui",
    "skill": "shadcn",
    "commit": "7d685c2bd1f478c9227ccf762c5724d98d15bbcd",
    "computed_hash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
@@ -280,7 +283,10 @@
    "raw_hash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed"
   },
   "verification_level": "install",
-  "needs": "react"
+  "needs": "react",
+  "usage_warnings": [
+   "Runs npx shadcn@latest (the newest version, not a tested one) each time the skill loads, before the agent reads it."
+  ]
  },
  {
   "id": 8,
@@ -979,7 +985,7 @@
   "slot": "component_source",
   "pin": {
    "kind": "blocked",
-   "cli": "21st@2.0.8",
+   "cli": "@21st-dev/cli@2.0.8",
    "provenance": "CLI version recorded; retrieval blocked on login/token"
   },
   "verification_level": "none",
@@ -1937,7 +1943,7 @@
   ],
   "stack": "Playwright, axe-core",
   "install": "npm install -D axe-playwright playwright",
-  "license": "MIT",
+  "license": "MIT; playwright is Apache-2.0",
   "source": "https://storybook.js.org/tutorials/ui-testing-handbook/react/en/accessibility-testing/",
   "trust_tier": "A",
   "verification": "sandbox-verified 2026-12-27 (round 2): axe audit run pass: axe-playwright 2.2.2 + playwright 1.66.1 existing chromium, seeded bad page 9 violations found, 12 passes",
@@ -2138,7 +2144,8 @@
   "source": "https://registry.npmjs.org/cobe",
   "trust_tier": "B",
   "usage_warnings": [
-   "README still shows an onRender option that the 2.2.1 types do not include; use globe.update()"
+   "README still shows an onRender option that the 2.2.1 types do not include; use globe.update()",
+   "Our sample was 10px too wide for a 390px phone screen."
   ],
   "added": "2026-12-30",
   "tested_version": "2.2.1",
@@ -2385,7 +2392,9 @@
   "license": "Apache-2.0",
   "source": "https://registry.npmjs.org/@heroui/react",
   "trust_tier": "A",
-  "usage_warnings": [],
+  "usage_warnings": [
+   "Our sample was 26px too wide for a 390px phone screen."
+  ],
   "added": "2026-12-30",
   "tested_version": "3.2.9",
   "install_verified": true,
@@ -4799,8 +4808,8 @@
   "source": "https://github.com/coreyhaines31/marketingskills/blob/HEAD/skills/seo-audit/SKILL.md",
   "trust_tier": "B",
   "usage_warnings": [
-   "Repo carries paid partner placements and the maintainer's own hosted product (partners.json)",
-   "Those plugins render JSON-LD on the server, not by client-side JavaScript."
+   "The repository promotes paid partners (partners.json) and the maintainer's own product (README).",
+   "SKILL.md is wrong that Yoast, RankMath and AIOSEO add their JSON-LD in the browser; they render it on the server."
   ],
   "added": "2026-12-30",
   "tested_version": null,
@@ -5143,7 +5152,7 @@
    ],
    "provenance": "sandbox test 2026-12-30"
   },
-  "license": "MIT",
+  "license": "MIT; typescript is Apache-2.0",
   "source": "https://registry.npmjs.org/typescript-eslint",
   "trust_tier": "A",
   "usage_warnings": [],
@@ -5452,7 +5461,7 @@
    ],
    "provenance": "sandbox test 2026-12-30"
   },
-  "license": "MIT",
+  "license": "MIT; puppeteer is Apache-2.0",
   "source": "https://www.npmjs.com/package/@mermaid-js/mermaid-cli",
   "trust_tier": "A",
   "usage_warnings": [],
