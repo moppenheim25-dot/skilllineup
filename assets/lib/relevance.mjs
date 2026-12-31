@@ -4,9 +4,11 @@ const FILLER = words1("a an the of and or for to in on with my me our your this 
   "make build write add get use using find help please some new page site website app application project create not can cannot dont do does " +
   "how have has what which when idea sure keep user users up into let like something good look really very more tell if");
 // Said about nearly everything, so they help order results but cannot earn a place alone.
-const WEAK = words1("node backend express server api improve review fix check better best practice skill tool library package component code web ui react data design image work audit doc view file level input message video app generation text");
+const WEAK = words1("ci node backend express server api improve review fix check better best practice skill tool library package component code web ui react data design image work audit doc view file level input message video app generation text");
 // How people say it, and how the library says it.
 const PHRASES = [
+  [/\b(break(s|ing)?|broke|got|gets?)\s+into\s+(my\s+|our\s+|their\s+)?(\w+\s+)?(accounts?|site|server|app|website)\b|\bsteal(s|ing)?\s+(\w+\s+){0,3}(data|info\w*|passwords?|accounts?|details)\b/gi, "security"],
+  [/\bfeels?\s+(nice|good|satisfying)\s+(when|to)\b[^.,;]*?\b(press|click|tap|hover)\w*/gi, "motion polish"],
   [/\bhelm charts?\b/gi, "helm"], [/\bgoogle\s+(login|log[\s-]?in|sign[\s-]?in|auth\w*|oauth)\b/gi, "login auth"],
   [/copy(ing)?\s+(\w+\s+)?to\s+(the\s+)?clipboard/gi, "clipboard"], [/\bqr[\s-]?codes?/gi, "qrcode"],
   [/\b(dark|light)[\s-]?(mode|theme)/gi, "color token"], [/\bimages?\s+(are|is)\s+(too\s+|so\s+)?(big|large|heavy)|\b(shrink|compress)\w*/gi, "compress"], [/\breact[\s-]native\b/gi, "expo"],
@@ -24,6 +26,7 @@ const PHRASES = [
   [/\b(page|site|app|website|it|load(s|ing)?)\s+(is\s+|too\s+|so\s+|really\s+)*slow(ly)?\b|\b(faster|slow|speed up|page speed)\b/gi, "performance"],
 ];
 const RELATED = {
+  phone: ["mobile"], iphone: ["mobile"],
   vulnerability: ["security"], secret: ["security"], secure: ["security"], injection: ["security"], sql: ["postgres"],
   bug: ["debugging"], excel: ["spreadsheet"], notification: ["toast"], database: ["postgres"], drag: ["dnd"],
   authentication: ["auth", "login"], login: ["auth"], signin: ["auth", "login"], a11y: ["accessible", "accessibility"], accessibility: ["accessible"], accessible: ["accessibility"],

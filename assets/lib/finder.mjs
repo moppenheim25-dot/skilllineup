@@ -63,6 +63,9 @@ export function warningsFor(e) {
   ];
 }
 
+const RISKY = new Set(["high", "critical"]);
+const reasonsToAsk = (e) => [...(e.needs_approval ?? []), ...(RISKY.has(e.scanner?.severity) ? [`an outside security scanner rated it ${e.scanner.severity}`] : [])];
+
 const brief = (e, stack = "") => ({
   id: e.id, name: e.name, job: e.job, category: e.category,
   install: pinnedCommands(e, { next: isNext(stack) }), ...(nextNotes(e, stack).length ? { on_next_js: nextNotes(e, stack) } : {}), ...(e.prerequisite ? { also_needed: e.prerequisite } : {}),
@@ -173,8 +176,9 @@ export function installPlan(entryIds, { stack = "", package_manager: manager } =
   const steps = [
     ...(ids.length ? [{ entry: "Record the tested versions", commands: [pinCommand(ids)],
       note: "Before installing, so check and undo know what was there first. If it refuses, stop and tell the owner why." }] : []),
-    ...(usable.some((e) => e.pin.kind === "skill") ? [{ entry: "Install the skills", commands: [RESTORE_SKILLS],
-      note: "Stops if the files are not the tested version. Needs Node 22.20 or newer. Drop \"-a claude-code\" for agents that read .agents/skills." }] : []),
+    ...(usable.some((e) => e.pin.kind === "skill") ? [{ entry: "Install the skills", commands: [],
+      note: `The pin command prints what to do next. Run exactly that. In most projects it is "${RESTORE_SKILLS}"; with an older skills-lock.json pin copies the files itself, and that install command could delete edits. ` +
+        "Needs Node 22.20 or newer. Drop \"-a claude-code\" for agents that read .agents/skills." }] : []),
     ...others.filter((e) => e.id === TAILWIND).map(npmStep), // shadcn/ui setup stops when Tailwind is missing
     ...(usable.some(usesShadcn) ? [shadcnSetup] : []),
     ...others.filter((e) => e.id !== TAILWIND).map(npmStep),
@@ -186,7 +190,7 @@ export function installPlan(entryIds, { stack = "", package_manager: manager } =
     ...(usable.some(usesShadcn) ? { new_project: newProject(stack) } : {}),
     ...stackNote(stack), ...(unknown.length ? { unknown_entry_ids: unknown } : {}),
     ...(refused.length ? { refused: refused.map((e) => ({ id: e.id, name: e.name, why: whyNot(e, stack) })) } : {}),
-    ask_owner_first: usable.filter((e) => e.needs_approval).map((e) => ({ id: e.id, name: e.name, why: e.needs_approval })),
+    ask_owner_first: usable.map((e) => ({ id: e.id, name: e.name, why: reasonsToAsk(e) })).filter((e) => e.why.length),
     steps, warnings: Object.fromEntries(usable.map((e) => [e.name, warningsFor(e)]).filter(([, w]) => w.length)),
     afterwards: !ids.length ? [] : ["Type check and build: installing is not the same as working.",
       "Look at the page at desktop and phone width before calling it done.",

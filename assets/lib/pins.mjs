@@ -3,7 +3,7 @@ import REVOCATIONS_DATA from "./revocations.mjs";
 
 import { PACKAGE_MANAGERS } from "./stack.mjs";
 
-export const VERSION = "0.6.0";
+export const VERSION = "0.7.0";
 export const SHADCN_CLI = "shadcn@4.24.1";
 const SKILLS_CLI = "skills@1.13.1";
 export const REVOCATIONS = REVOCATIONS_DATA.revocations ?? [];
