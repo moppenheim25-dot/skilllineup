@@ -2,7 +2,7 @@
   "mcpServers": {
     "skill-lineup": {
       "command": "npx",
-      "args": ["-y", "skilllineup@0.6.0"]
+      "args": ["-y", "skilllineup@0.7.0"]
     }
   }
 }
