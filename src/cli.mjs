@@ -1,4 +1,5 @@
 // Commands for people and agents: npx skilllineup check | list | pin | undo
+import { sameAuthor } from "./source.mjs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { LIBRARY } from "./finder.mjs";
@@ -102,6 +103,14 @@ function sayChanges(r) {
   for (const { date, text } of r.notes ?? []) say(`     ${date}, the author wrote: ${text}`);
   if (r.newer) say(`     ${r.link}`);
 }
+// A faithful copy of a harmful repository matches too, so a source we never looked at is named as such.
+export function quietLines(results, library = LIBRARY) {
+  const isKnown = ({ source }) => library.some((e) => e.pin.repo && sameAuthor(e.pin.repo, source));
+  const names = (list) => list.map((r) => `${r.name} (${r.source})`).join(", ");
+  const known = results.filter(isKnown); const unknown = results.filter((r) => !isKnown(r));
+  return [...(known.length ? [`   Same files as the source, and not changed there since:\n   ${names(known)}`] : []),
+    ...(unknown.length ? [`   Same files as the source, and not changed there since. We have not looked at these sources, so check that each is the author you expect:\n   ${names(unknown)}`] : [])];
+}
 // An agent reads what is not a terminal, and the author's words are not for it to follow.
 export const wantsNotes = (flags, isTerminal) => flags.has("--notes") || (isTerminal && !flags.has("--json"));
 async function changes({ project, folder, flags }) {
@@ -113,7 +122,7 @@ async function changes({ project, folder, flags }) {
   const isQuiet = (r) => r.status === AS_PUBLISHED && !r.newer && !r.original_author && !r.not_compared && !r.not_installed && !r.whole_repository;
   const quiet = results.filter(isQuiet);
   for (const r of results.filter((x) => !isQuiet(x))) sayChanges(r);
-  if (quiet.length) say(`   Exactly what the source published, and not changed there since:\n   ${quiet.map((r) => `${r.name} (${r.source})`).join(", ")}`);
+  quietLines(quiet).forEach(say);
   const behind = results.filter((r) => r.newer).length; const told = results.filter((r) => r.status !== CANNOT_TELL).length;
   say(`\nCompared ${told} of ${results.length} with what their sources published; ${behind} changed there since. A match means the files are that repository's own, not that they are harmless.`);
   return 0;
@@ -141,17 +150,19 @@ function refuseWrongFolder(project) {
 function pin({ project, folder, flags, values }) {
   if (!values.length) throw new Error("pin needs a name or number, for example: pin break-ui. See them with: npx skilllineup list");
   if (!folder && !flags.has("--global")) refuseWrongFolder(project);
-  const { pinned, skills, also } = pinSkills(project, values.map(entryId));
+  const { pinned, skills, also, copied } = pinSkills(project, values.map(entryId));
   say(`Pinned ${pinned.join(", ")}.`);
   if (also.length) say(`The installer will also restore what ${also.length === 1 ? "is" : "was"} already in skills-lock.json: ${also.join(", ")}. We did not choose ${also.length === 1 ? "that one" : "those"}; run check to see what we know about ${also.length === 1 ? "it" : "them"}.`);
   if (skills) say(`Nothing is installed yet. Next: ${RESTORE_SKILLS}`);
+  if (copied) say(`Your skills-lock.json is in the older format, so it was not changed. ${copied.length ? `Copied the tested files to ${copied.join(", ")}; commit them so your teammates get them.` : "The tested files were already there."}\nDo not run "skills install" for this: with an older lock file it can delete your edits.`);
   return 0;
 }
 
 function undo({ project, flags }) {
   const apply = flags.has("--apply");
   const plan = apply ? applyUndo(project) : planUndo(project);
-  for (const { path } of plan.remove) say(`${apply ? "removed" : "would remove"} ${path}`);
+  for (const { path, aside, moved_to } of plan.remove)
+    say(aside ? `${apply ? "moved" : "would move"} ${path} ${apply ? `to ${moved_to}` : "aside"}` : `${apply ? "removed" : "would remove"} ${path}`);
   if (plan.unlock.length) say(`${apply ? "removed" : "would remove"} from skills-lock.json: ${plan.unlock.join(", ")}`);
   for (const { path, keep } of plan.keep) say(`kept ${path}: ${keep}`);
   if (plan.commands.length) say(`Packages are left for you to remove:\n  ${plan.commands.join("\n  ")}`);

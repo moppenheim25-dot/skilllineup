@@ -111,7 +111,8 @@ test("nothing we say calls an entry safe", () => {
 test("the plan records everything first, then installs, in order", () => {
   const plan = installPlan([33, 92, 1, 26, 9999]);
   assert.deepEqual(plan.steps.map((s) => s.commands), [[`npx -y skilllineup@${VERSION} pin 33 92 1`],
-    ["npx -y skills@1.13.1 install --frozen-lockfile -a claude-code"], ["npm install --save-exact gsap@3.15.1"]]);
+    [], ["npm install --save-exact gsap@3.15.1"]]);
+  assert.match(plan.steps[1].note, /pin command prints what to do next/);
   assert.deepEqual(plan.unknown_entry_ids, [9999]);
   assert.equal(plan.refused[0].id, 26);
   assert.match(plan.afterwards.join(" "), /check.*undo/);
@@ -193,4 +194,12 @@ test("an entry that did not pass its test gets no install commands, and says why
     assert.deepEqual(plan.steps, [], `entry ${id}`); assert.equal(plan.refused[0].id, id); assert.match(plan.refused[0].why, /^NOT verified: /);
   }
   assert.deepEqual(installPlan([23, 33]).refused.map((e) => e.id), [23]);
+});
+
+test("a plan asks the owner first about every high or critical scanner rating, and about paid terms", () => {
+  const risky = LIBRARY.filter((e) => e.install_verified && ["high", "critical"].includes(e.scanner?.severity));
+  assert.ok(risky.length > 5);
+  for (const e of risky) assert.match(installPlan([e.id]).ask_owner_first[0]?.why.join(" ") ?? "", /scanner rated it (high|critical)/, e.name);
+  assert.match(installPlan([39]).ask_owner_first[0].why.join(" "), /paid or licensed use/);
+  assert.deepEqual(installPlan([33]).ask_owner_first, []);
 });

@@ -23,8 +23,10 @@ If the tools are missing: `claude mcp add --scope user skill-lineup -- npx -y sk
 1. Call `install_plan` with the chosen ids and the real framework.
 2. Anything under `ask_owner_first`, and any high or critical scanner rating:
    ask before installing, and say why in plain words.
-3. Run the steps in order. A frozen install that fails means the files are not
-   the tested version. Stop and say so; do not retry without `--frozen-lockfile`.
+3. Run the steps in order. After `pin`, run exactly the command it prints. If the
+   install fails, read why: "timed out" is a slow download, so run it again with
+   `SKILLS_CLONE_TIMEOUT_MS=900000` set. Any other failure can mean the files are
+   not the tested version. Stop and say so; never retry without `--frozen-lockfile`.
 4. Type check, build and look at the page. Installed is not the same as working.
 
 ## Check and undo

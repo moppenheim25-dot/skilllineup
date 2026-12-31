@@ -56,7 +56,8 @@ Checked 3: 1 tested version, 1 with a problem (!!), 1 not in our library. This c
 - `!!` is a problem. The command exits with an error, so you can run it in CI.
 - `??` needs a look: the name is one we tested, the files are not. It may be an
   ordinary update, so it does not fail. The line links the original we tested.
-  Extra files that the lock file does not cover get this mark too.
+  A skill we have not tested also gets it when it holds extra files that the
+  lock file does not cover. Extra files in a tested skill are marked `!!`.
 - **Not in our library** is not a verdict. A skill you wrote yourself always
   lands here, and `check` can only notice a change to it if it has an entry in
   `skills-lock.json`.
@@ -66,7 +67,7 @@ Checked 3: 1 tested version, 1 with a problem (!!), 1 not in our library. This c
   out a `metadata.json`, so compare before you conclude anything. Switching all
   files between Windows and Unix line endings is ignored. The old format can
   miss a file that was renamed or merged into another one. `check` reads both
-  formats, `pin` only the newer one. Skill Lineup 0.5.1 and earlier wrongly
+  formats, `pin` never writes the older one. Skill Lineup 0.5.1 and earlier wrongly
   reported most untouched skills under an old lock file as changed.
 
 In a sub-folder, `check` also looks in every folder above it in the same git
@@ -91,7 +92,8 @@ This works for any skill whose lock entry names a public GitHub repository, not
 only the ones in our library. It downloads the repository's history of file names and
 fingerprints, not the files, compares yours with the last 300 versions of that
 skill on the main branch, and runs nothing. It does not use your
-own git settings and logins, so private repositories come back as "cannot tell",
+own git settings and logins (on Windows, git's system-wide settings still
+apply), so private repositories come back as "cannot tell",
 and so can public ones behind a company proxy that needs those settings. In a terminal it
 also shows the author's own change notes. An agent does not get those unless you
 add `--notes`, because they are free text from a stranger.
@@ -101,11 +103,15 @@ What it cannot tell you:
 - **A match is not a clean bill of health.** It means the files are that
   repository's own. If the repository itself is a copy or malicious, they still match.
 - It trusts the source named in `skills-lock.json`. For a name in our library,
-  `check` and `changes` also say when that source is not the author we tested.
-- Some sources use links to share files between skills. Those are not followed, so
-  such a skill comes back as "cannot tell", with the files named.
-- Two differences are ignored: Windows or Unix line endings, and the `.DS_Store`
-  files that Mac folders collect.
+  another source is pointed out by `check` only when the files differ from what
+  we tested, and by `changes` only when it could compare the files.
+- Some sources use links to share files between skills. Those are not followed. If
+  nothing else differs, such a skill comes back as "cannot tell", with the files
+  named, even if one of those copies was edited.
+- Some differences do not count: Windows or Unix line endings, Mac `.DS_Store`
+  files, file permissions, empty folders, Python `__pycache__` folders (listed as
+  not compared), and missing files that installers may leave out (`metadata.json`
+  and names starting with `.` or `_`).
 - A skill with no lock entry has no source to compare with, unless we know its name.
 
 ### How this differs from `npx skills check`
@@ -120,7 +126,10 @@ the same edited skills on 2026-12-30 (skills 1.13.1):
 | the same, skill only in `.claude/skills` | "has an update", fails | `!!`, fails |
 | the same, but we never tested that skill | as in the two rows above | "not in our library", passes |
 
-So ours adds something only for the {SKILLS} skills in its library, and only in a
+The second and third rows need the lock file to name the commit we tested. If the
+author's repository had moved on when you installed, ours says `??` and passes.
+
+So our `check` adds something only for the {SKILLS} skills in its library, and only in a
 project: `--global` does not read the global lock file. If somebody also changes
 or removes the commit, source or path in the lock file, ours lists the skill as
 "different version" or "from another source", `??`, which does not fail.
@@ -138,6 +147,12 @@ npx -y skills@1.13.1 install --frozen-lockfile -a claude-code
 `skills` installer already uses. The install stops if the files differ from it,
 even when the author has published something newer. Commit `skills-lock.json` and
 `skill-lineup.lock.json`, and your teammates get the same files.
+
+If your `skills-lock.json` is in the older version 1 format, `pin` leaves it
+alone. It downloads the tested version into a temporary folder, checks it, and
+copies it into `.claude/skills` only where nothing of that name exists. Do not
+run `skills install` after that; commit the folder instead. `undo` moves those
+copies into `.skill-lineup-removed` rather than deleting them.
 
 `pin` refuses to replace a skill you already have, and it stops if you edited a
 locked skill, because the installer would overwrite your edit. So run `pin`
@@ -165,9 +180,9 @@ The library has {TOTAL} entries and {VERIFIED} passed. Each one says how it was 
 
 | Test | Entries | What it means |
 |---|---|---|
-| Shown in a browser | {render} | Installed, type-checked, built and rendered |
+| Built and shown | {render} | Installed and built. UI libraries were also shown in a browser, some on Next.js only; for the two skills here, a page was built after installing |
 | Given a real task | {run} | Installed, then used once for its job |
-| Installed and scanned | {install} | Skills: installed unattended, files checked for hidden text and known attack patterns. {reviewed} were also read by an AI reviewer. **How well their advice works was not measured.** |
+| Installed and scanned | {install} | Skills and project templates, installed unattended. For {reviewed} of the skills, files were checked for hidden text and known attack patterns and read by an AI reviewer; the rest have scanner ratings only or no scan. **How well their advice works was not measured.** |
 
 Tests ran in December 2026 on macOS with Vite, React, TypeScript and Tailwind
 v4. {NEXT}
@@ -176,8 +191,9 @@ It does not catch everything. `check` compares files with a version we tested.
 It cannot tell you that a skill is harmless, and it knows nothing about skills
 outside its library. npm packages are compared by name and version number only.
 
-Entries that need an account, cost money or can change live systems are marked,
-and your agent is told to ask you first.
+Entries that we know need an account, cost money or can change live systems are
+marked, and so is anything an outside scanner rated high or critical. Your agent
+is told to ask you before installing those. Read the license line too.
 
 ## Other agents
 

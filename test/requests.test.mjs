@@ -24,7 +24,7 @@ const FIRST = {
   "end to end tests": ["@playwright/test", "playwright-cli"], "unit tests": "vitest", "accept payments": "stripe-best-practices",
   "lint typescript": ["typescript-eslint", "biome"], "error monitoring": "sentry-instrument", "form validation": "React Hook Form",
   "a11y audit": ["axe-playwright", "web-design-guidelines (Vercel)"], "generate images": "flux-image-best-practices", "flowchart in docs": ["mermaid-cli", "React Flow"],
-  "my images are too big": "sharp", "why is my react app rerendering": "vercel-react-best-practices", "debug memory leak": ["chrome-devtools-mcp", "systematic-debugging"],
+  "my images are too big": "sharp", "why is my react app rerendering": "vercel-react-best-practices", "debug memory leak": ["chrome-devtools-mcp", "systematic-debugging", "memory-leak-debugging (Chrome DevTools)"],
   "react native gestures": "expo-animation", "week view scheduler": "FullCalendar", "row level security": ["supabase-postgres-best-practices", "supabase"],
   "optimize svg icons": "svgo", "fuzz test my parser": "property-based-testing", "write tests for my functions": "vitest", "code review": "Trail of Bits differential-review",
   "show a success message": "Sonner", "sidebar": "shadcn/ui", "uuid generation": null, "push notifications": null, "git commit messages": null, "date formatting": null,
@@ -51,3 +51,13 @@ test("limits remove the job they rule out", () => {
   assert.ok(picks("admin dashboard").charts); assert.ok(picks("sales page with charts").charts);
   for (const goal of ["recipe app for data entry", "data privacy policy page"]) assert.equal(picks(goal).charts, undefined, goal);
 });
+
+const COVERED = {
+  "security holes": /Trail of Bits/, "security audit of my code": /Trail of Bits/, "people keep breaking into accounts": /Trail of Bits|supabase/,
+  "make my website work properly on phones": /mobile-native|better-layout/, "buttons feel nice when you press them": /emil-design-eng|improve-animations|Motion/,
+};
+for (const [query, name] of Object.entries(COVERED)) test(`"${query}" reaches ${name}`, () => {
+  const names = searchLibrary({ query }).results.map((e) => e.name);
+  assert.ok(names.some((n) => name.test(n)), names.join() || "nothing");
+});
+test("a CI pipeline request is not a Postgres linter", () => assert.deepEqual(searchLibrary({ query: "set up a CI pipeline with GitHub Actions" }).results, []));

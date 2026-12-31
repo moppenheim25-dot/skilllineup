@@ -42,7 +42,7 @@ function list(folder, prefix, depth, found) {
     else if (stat.size > MAX_FILE_BYTES) found.odd.push("a very large file");
     else if (isFinderFile(name, path)) continue;
     else if ([".DS_Store", "Thumbs.db", "desktop.ini"].includes(name)) found.odd.push(`a ${name} file`);
-    else if (SKIPPED_FILES.has(name)) found.odd.push(`a ${name} file`);
+    else if (SKIPPED_FILES.has(name) && !found.keepAll) found.odd.push(`a ${name} file`);
     else {
       if (stat.mode & SPECIAL_MODE_BITS) found.odd.push("a file with special permissions");
       found.files.push(prefix + name);
@@ -54,13 +54,15 @@ const unixLines = (content) => content.includes(0) || !content.includes("\r\n") 
   : Buffer.from(content.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
 const add = (hash, path, content) => hash.update(path).update("\0").update(String(content.length)).update("\0").update(content);
 
-export function inspectSkill(folder) {
-  const found = { files: [], odd: [], cache: false };
+// rewrite: undoes what an installer added. Every file is then read, metadata.json too.
+export function inspectSkill(folder, rewrite) {
+  const found = { files: [], odd: [], cache: false, keepAll: Boolean(rewrite) };
   const text = createHash("sha256"); const raw = createHash("sha256");
   try {
     list(realpathSync(folder), "", 0, found);
     for (const file of found.files.map((f) => Buffer.from(f)).sort(Buffer.compare)) {
-      const content = readFileSync(join(folder, file.toString()));
+      const read = readFileSync(join(folder, file.toString()));
+      const content = rewrite ? rewrite(file.toString(), read) : read;
       add(text, file, unixLines(content)); add(raw, file, content);
     }
   }

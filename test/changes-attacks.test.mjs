@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { findChanges } from "../src/changes.mjs";
 import { changesForAgent } from "../src/create-server.mjs";
-import { wantsNotes } from "../src/cli.mjs";
+import { quietLines, wantsNotes } from "../src/cli.mjs";
 import { filesAt, withHistory } from "../src/history.mjs";
 
 const WINDOWS = process.platform === "win32";
@@ -135,4 +135,11 @@ test("stopping it half way leaves nothing behind", { skip: WINDOWS }, async (t) 
     await withHistory("a/b", { remote: () => ${JSON.stringify(author(t))} }, async () => { process.kill(process.pid, "SIGINT"); await new Promise((r) => setTimeout(r, 5000)); });`;
   try { execFileSync(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, TMPDIR: box }, stdio: "ignore" }); assert.fail("should have stopped"); } catch (error) { assert.equal(error.status, 130); }
   assert.deepEqual(readdirSync(box), []);
+});
+
+test("a match with a source we never looked at does not read like approval", () => {
+  const library = [{ pin: { repo: "anthropics/skills" } }];
+  const [known, unknown] = quietLines([{ name: "pdf", source: "anthropics/skills" }, { name: "x", source: "someone/copy" }], library);
+  assert.match(known, /pdf/); assert.doesNotMatch(known, /someone/); assert.match(unknown, /have not looked at these sources[^]*someone\/copy/);
+  assert.deepEqual(quietLines([], library), []);
 });
