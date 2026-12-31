@@ -1,6 +1,6 @@
 // Finder logic, independent of how it is served. Reads the library, runs nothing.
 import LIBRARY_DATA from "./library.mjs";
-import { RESTORE_SKILLS, SHADCN_CLI, VERSION, isRevoked, pinCommand, pinStatus, pinWarnings, pinnedCommands, revocationFor } from "./pins.mjs";
+import { RESTORE_SKILLS, SHADCN_CLI, VERSION, isRevoked, isPythonTool, pinCommand, pinStatus, pinWarnings, pinnedCommands, revocationFor } from "./pins.mjs";
 import { matcher, splitWishes } from "./relevance.mjs";
 import { fitsStack, isNext, isTestedStack } from "./stack.mjs";
 
@@ -142,7 +142,7 @@ function stackNote(stack = "") {
     : `Tested on ${TESTED_ON}, not on ${stack}. Entries that cannot work there are left out. Rely on your own type check, build and a look at the result.` };
 }
 
-const ORDER = ["scaffold", "registry", "npm"];
+const ORDER = ["scaffold", "registry", "npm", "pypi"];
 const usesShadcn = (e) => /shadcn/.test(e.pin.cli ?? "") || e.id === 13;
 const SHADCN_OPTIONS = "-b radix -p nova --no-monorepo -y";
 const shadcnSetup = { entry: "shadcn/ui setup", commands: [`npx ${SHADCN_CLI} init ${SHADCN_OPTIONS}`],
@@ -152,6 +152,7 @@ const newProject = (stack) => `Starting from an empty folder? Run "npx ${SHADCN_
 const TAILWIND = 12;
 
 function stepNote(e, stack) {
+  if (isPythonTool(e)) return { note: `Installs for the whole computer, not this project, so pin, check and undo do not cover it. Needs pipx (pipx.pypa.io). To remove it: pipx uninstall ${e.pin.tool.name}` };
   const setup = usesShadcn(e) || (isNext(stack) && e.id === TAILWIND) ? [] : [e.prerequisite];
   const note = [...setup, ...nextNotes(e, stack).slice(1)].filter(Boolean).join(" ");
   return note ? { note } : {};
@@ -167,7 +168,7 @@ export function installPlan(entryIds, { stack = "", package_manager: manager } =
   const known = [...new Set(entryIds)].filter((id) => byId.has(id)).map((id) => byId.get(id));
   const refused = known.filter((e) => whyNot(e, stack));
   const usable = known.filter((e) => !refused.includes(e));
-  const ids = usable.map((e) => e.id);
+  const ids = usable.filter((e) => !isPythonTool(e)).map((e) => e.id); // the rest leave nothing in the project to pin
   const others = usable.filter((e) => e.pin.kind !== "skill" && e.id !== 13)
     .sort((a, b) => ORDER.indexOf(a.pin.kind) - ORDER.indexOf(b.pin.kind) || a.id - b.id);
   // When one entry names a version and another does not, both get the tested one.

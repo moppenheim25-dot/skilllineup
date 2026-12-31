@@ -3,7 +3,7 @@ import REVOCATIONS_DATA from "./revocations.mjs";
 
 import { PACKAGE_MANAGERS } from "./stack.mjs";
 
-export const VERSION = "0.7.0";
+export const VERSION = "0.8.0";
 export const SHADCN_CLI = "shadcn@4.24.1";
 const SKILLS_CLI = "skills@1.13.1";
 export const REVOCATIONS = REVOCATIONS_DATA.revocations ?? [];
@@ -21,9 +21,14 @@ function packageCommands({ packages, flags }, manager, versions) {
   return [...install(packages.filter((p) => !p.dev)), ...install(packages.filter((p) => p.dev), dev)];
 }
 
+// Python command line tools: pipx gives each its own folder, for the whole computer.
+export const isPythonTool = ({ pin }) => pin.kind === "pypi";
+export const pipxInstall = ({ pin: { tool } }) => `pipx install ${tool.name}==${tool.version}`;
+
 export function pinnedCommands(entry, { manager = "npm", versions = new Map(), next = false } = {}) {
   const { pin } = entry;
   if (pin.kind === "skill") return [pinCommand([entry.id]), RESTORE_SKILLS];
+  if (isPythonTool(entry)) return [pipxInstall(entry)];
   if (pin.packages) return packageCommands({ ...pin, packages: (next && pin.next_packages) || pin.packages }, manager, versions);
   if (!pin.cli) return [entry.install];
   return [entry.install.replace(/(shadcn|storybook)@latest/, pin.cli)];
@@ -33,6 +38,7 @@ export function pinnedCommands(entry, { manager = "npm", versions = new Map(), n
 export function pinStatus({ pin }) {
   if (pin.kind === "blocked") return "blocked";
   if (pin.kind === "skill") return "exact";
+  if (pin.kind === "pypi") return pin.tool.has_dependencies ? "partial" : "exact";
   if (pin.kind === "npm") return pin.packages.every((p) => p.version) ? "exact" : "partial";
   return pin.cli || pin.packages ? "partial" : "unpinned";
 }
@@ -41,6 +47,7 @@ export function pinWarnings(entry) {
   const status = pinStatus(entry);
   if (status === "unpinned") return ["Not pinned: this installs whatever is newest, which may differ from what was tested."];
   if (status !== "partial") return [];
+  if (isPythonTool(entry)) return ["Partly pinned: the tool is pinned, but the Python packages it needs can still change."];
   const floating = (entry.pin.packages ?? []).filter((p) => !p.version).map((p) => p.name);
   if (floating.length) return [`Partly pinned: ${floating.join(", ")} installs whatever is newest.`];
   return ["Partly pinned: the installer is pinned, but the files it copies in come from the author's site as they are today. Read them before you commit."];
