@@ -6,7 +6,7 @@
     "@modelcontextprotocol/sdk": "1.32.3",
     "zod": "4.6.7"
   },
-  "description": "MCP server that gives coding agents a short, tested pick of skills and libraries, installs the exact version tested, and checks what is on disk.",
+  "description": "Checks agent skills against an independent record of the versions that were tested, and gives coding agents a short, tested pick of skills and libraries.",
   "engines": {
     "node": ">=22.20.0"
   },
@@ -39,7 +39,7 @@
     "readme": "node scripts/build-readme.mjs"
   },
   "type": "module",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/moppenheim25-dot/skilllineup.git"

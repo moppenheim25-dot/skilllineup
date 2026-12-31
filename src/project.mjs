@@ -174,7 +174,15 @@ const originalOf = ({ pin }) => `https://github.com/${pin.repo}/tree/${pin.commi
 
 // --- check ----------------------------------------------------------------------
 export const UNKNOWN = "not in our library";
-const PROBLEMS = new Set(["revoked", "changed since install", "not the pinned version", "extra files", "unreadable", "wrong package", "not the tested version", "not installed", "unchecked Python cache"]);
+const PROBLEMS = new Set(["revoked", "changed since install", "not the pinned version", "extra files", "unreadable", "wrong package", "not the tested version", "not installed", "unchecked Python cache", "not what the lock file claims"]);
+
+// The skills CLI compares files with the lock file only, so editing both fools it.
+// The folder counts too: one commit can hold several variants of a skill.
+function claimsTestedCommit(lock, name, { pin }) {
+  const same = (value, tested) => typeof value === "string" && value.toLowerCase() === tested.toLowerCase();
+  return Object.entries(lock?.skills ?? {}).some(([key, entry]) => installFolder(key) === installFolder(name)
+    && same(entry?.commit, pin.commit) && same(entry.source, pin.repo) && entry.skillPath === pin.skill_path);
+}
 
 function skillStatus({ name, full }, { library, lock, pinned, revocations }) {
   const seen = inspectSkill(full);
@@ -191,6 +199,8 @@ function skillStatus({ name, full }, { library, lock, pinned, revocations }) {
   if (match && seen.cache) return { status: "unchecked Python cache", detail: "the tested version, plus a __pycache__ folder. Python makes one when a script runs, but a planted one can run other code. Delete that folder (nothing is lost) and check again" };
   if (match && match.pin.raw_hash && match.pin.raw_hash !== seen.raw) return { status: "different line endings", detail: "same text as the tested version, but the line endings changed. Git on Windows does this; it can also break scripts" };
   if (match) return { status: "tested version", detail: `files match what we tested on ${match.verification?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "an unrecorded date"}` };
+  if (known && claimsTestedCommit(lock, name, known)) return { status: "not what the lock file claims",
+    detail: `${SKILLS_LOCK} says this is the commit we tested, but the files are not from that commit. Somebody changed them and the lock file. Do not use it until you have read the changes.`, original: originalOf(known) };
   if (known) return { status: "different version", detail: "same name as one we tested, but different files. That can be an ordinary update, or somebody's edit: compare them with the original", original: originalOf(known) };
   return { status: UNKNOWN, detail: "we have not tested this one" };
 }

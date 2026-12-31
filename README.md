@@ -1,14 +1,20 @@
 # Skill Lineup
 
-Your coding agent asks for a skill, library or tool. It gets a short pick that
-was really installed and tested, at the exact version that was tested.
+An independent check for agent skills, and a short list of ones that were really
+installed and tested.
+
+A lock file tells you a skill has not changed since somebody wrote the lock
+file. Whoever edits the skill can edit the lock file too. Skill Lineup compares
+your files with its own record of the version we tested, which is not in your
+project.
 
 ```
 claude mcp add --scope user skill-lineup -- npx -y skilllineup
 ```
 
-Then start a new session and ask for something: "find me a skill that
-stress-tests my UI", or "which data table should I use?"
+Then start a new session and ask: "are the skills in this project the real
+ones?", "find me a skill that stress-tests my UI", or "which data table should I
+use?"
 
 Free, MIT, no account. It runs on your computer. The server returns
 commands and warnings, and your agent runs them. It changes nothing itself, and
@@ -38,6 +44,23 @@ npx -y skilllineup check --global   # your home folder
 A line marked `!!` makes it exit with an error, so you can run it in CI. A skill
 you never pinned or locked that merely differs from ours is listed without `!!`,
 with a link to the original we tested, because it may be an ordinary update.
+
+### How this differs from `npx skills check`
+
+The official installer has a check too, and you should use it. We ran both on
+the same edited skills on 2026-12-30 (skills 1.13.1):
+
+| Somebody edits a skill and | `skills check` | `skilllineup check` |
+|---|---|---|
+| leaves the lock file alone | local changes, fails | `!!`, fails |
+| updates its fingerprint in the lock file, skill in `.agents/skills` | "up to date", passes | `!!`, fails |
+| the same, skill only in `.claude/skills` | "has an update", fails | `!!`, fails |
+| the same, but we never tested that skill | as in the two rows above | "never tested", passes |
+
+So ours adds something only for the 49 skills in its library, and only in a
+project: `--global` does not read the global lock file. If somebody also changes
+or removes the commit, source or path in the lock file, ours lists the skill as a
+different version, without `!!`.
 
 ## Install exactly what was tested
 

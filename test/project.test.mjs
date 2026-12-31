@@ -412,3 +412,19 @@ test("a second pin adds to the first", (t) => {
   const dir = project(t); pinSkills(dir, [901], { library }); pinSkills(dir, [900], { library });
   assert.deepEqual(read(dir, "skill-lineup.lock.json").ids, [901, 900]);
 });
+
+test("a lock file that names the tested commit for other files is caught, even with a matching fingerprint", (t) => {
+  const dir = project(t); install(dir, "changed");
+  const computedHash = inspectSkill(join(dir, ".agents/skills/demo")).text;
+  const claim = { source: demo.pin.repo, sourceType: "github", commit: demo.pin.commit, skillPath: demo.pin.skill_path, computedHash };
+  lockWith(dir, { demo: claim });
+  assert.equal(statusOf(dir), "not what the lock file claims"); assert.equal(checkProject(dir, { library }).ok, false);
+  lockWith(dir, { demo: { ...claim, commit: "e".repeat(40) } });
+  assert.equal(statusOf(dir), "different version", "another commit may be an ordinary update");
+  lockWith(dir, { demo: { ...claim, skillPath: ".cursor/skills/demo/SKILL.md" } });
+  assert.equal(statusOf(dir), "different version", "another folder of the same commit is an honest install");
+  lockWith(dir, { Demo: claim });
+  assert.equal(statusOf(dir), "not what the lock file claims", "the installer treats Demo as demo");
+  lockWith(dir, { demo: { ...claim, source: { toString: 1 } } });
+  assert.equal(statusOf(dir), "different version", "a hostile source does not crash the check");
+});
